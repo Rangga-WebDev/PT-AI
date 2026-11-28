@@ -1648,6 +1648,177 @@ export type Database = {
         };
         Relationships: [];
       };
+      exams: {
+        Row: {
+          class_id: string;
+          closes_at: string;
+          created_at: string;
+          created_by: string;
+          duration_minutes: number;
+          id: string;
+          instructions: string;
+          kind: string;
+          opens_at: string;
+          penalty_minutes: number;
+          source_resource_id: string | null;
+          status: string;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          class_id: string;
+          closes_at: string;
+          created_at?: string;
+          created_by: string;
+          duration_minutes: number;
+          id?: string;
+          instructions?: string;
+          kind: string;
+          opens_at: string;
+          penalty_minutes?: number;
+          source_resource_id?: string | null;
+          status?: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          class_id?: string;
+          closes_at?: string;
+          created_at?: string;
+          created_by?: string;
+          duration_minutes?: number;
+          id?: string;
+          instructions?: string;
+          kind?: string;
+          opens_at?: string;
+          penalty_minutes?: number;
+          source_resource_id?: string | null;
+          status?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [{ foreignKeyName: "exams_class_id_fkey"; columns: ["class_id"]; isOneToOne: false; referencedRelation: "classes"; referencedColumns: ["id"] }];
+      };
+      exam_questions: {
+        Row: {
+          created_at: string;
+          exam_id: string;
+          id: string;
+          kind: string;
+          options: Json;
+          points: number;
+          position: number;
+          prompt: string;
+        };
+        Insert: {
+          created_at?: string;
+          exam_id: string;
+          id?: string;
+          kind: string;
+          options?: Json;
+          points?: number;
+          position: number;
+          prompt: string;
+        };
+        Update: {
+          created_at?: string;
+          exam_id?: string;
+          id?: string;
+          kind?: string;
+          options?: Json;
+          points?: number;
+          position?: number;
+          prompt?: string;
+        };
+        Relationships: [{ foreignKeyName: "exam_questions_exam_id_fkey"; columns: ["exam_id"]; isOneToOne: false; referencedRelation: "exams"; referencedColumns: ["id"] }];
+      };
+      exam_answer_keys: {
+        Row: {
+          correct_option: number | null;
+          guidance: string;
+          question_id: string;
+        };
+        Insert: {
+          correct_option?: number | null;
+          guidance?: string;
+          question_id: string;
+        };
+        Update: {
+          correct_option?: number | null;
+          guidance?: string;
+          question_id?: string;
+        };
+        Relationships: [{ foreignKeyName: "exam_answer_keys_question_id_fkey"; columns: ["question_id"]; isOneToOne: true; referencedRelation: "exam_questions"; referencedColumns: ["id"] }];
+      };
+      exam_attempts: {
+        Row: {
+          answers: Json;
+          auto_submitted: boolean;
+          deadline_at: string;
+          essay_scores: Json;
+          exam_id: string;
+          id: string;
+          objective_score: number | null;
+          started_at: string;
+          student_id: string;
+          submitted_at: string | null;
+          updated_at: string;
+          violations: number;
+        };
+        Insert: {
+          answers?: Json;
+          auto_submitted?: boolean;
+          deadline_at: string;
+          essay_scores?: Json;
+          exam_id: string;
+          id?: string;
+          objective_score?: number | null;
+          started_at?: string;
+          student_id: string;
+          submitted_at?: string | null;
+          updated_at?: string;
+          violations?: number;
+        };
+        Update: {
+          answers?: Json;
+          auto_submitted?: boolean;
+          deadline_at?: string;
+          essay_scores?: Json;
+          exam_id?: string;
+          id?: string;
+          objective_score?: number | null;
+          started_at?: string;
+          student_id?: string;
+          submitted_at?: string | null;
+          updated_at?: string;
+          violations?: number;
+        };
+        Relationships: [{ foreignKeyName: "exam_attempts_exam_id_fkey"; columns: ["exam_id"]; isOneToOne: false; referencedRelation: "exams"; referencedColumns: ["id"] }, { foreignKeyName: "exam_attempts_student_id_fkey"; columns: ["student_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }];
+      };
+      exam_events: {
+        Row: {
+          attempt_id: string;
+          created_at: string;
+          id: number;
+          kind: string;
+          penalty_seconds: number;
+        };
+        Insert: {
+          attempt_id: string;
+          created_at?: string;
+          id?: number;
+          kind: string;
+          penalty_seconds?: number;
+        };
+        Update: {
+          attempt_id?: string;
+          created_at?: string;
+          id?: number;
+          kind?: string;
+          penalty_seconds?: number;
+        };
+        Relationships: [{ foreignKeyName: "exam_events_attempt_id_fkey"; columns: ["attempt_id"]; isOneToOne: false; referencedRelation: "exam_attempts"; referencedColumns: ["id"] }];
+      };
       expert_validations: {
         Row: {
           conclusion: string;
@@ -3679,6 +3850,12 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      exam_start: { Args: { p_exam_id: string }; Returns: Json };
+      exam_save: { Args: { p_attempt_id: string; p_answers: Json }; Returns: Json };
+      exam_violation: { Args: { p_attempt_id: string; p_kind: string }; Returns: Json };
+      exam_submit: { Args: { p_attempt_id: string; p_answers: Json }; Returns: Json };
+      exam_close_expired: { Args: { p_exam_id: string }; Returns: number };
+      is_lecturer_of_exam: { Args: { p_exam_id: string }; Returns: boolean };
       apply_ai_unit_plan: {
         Args: { p_draft_id: string; p_expected_updated_at: string };
         Returns: Json;

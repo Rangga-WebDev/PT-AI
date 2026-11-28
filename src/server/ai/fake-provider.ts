@@ -99,6 +99,33 @@ function reviewSample(prompt: string) {
  */
 export const fakeProvider: AiProvider = {
   async generateStructured({ prompt }) {
+    if (prompt.includes("=== SOAL TES ===")) {
+      const mc = Number(/Buat tepat (\d+) soal pilihan ganda/.exec(prompt)?.[1] ?? 2);
+      const es = Number(/dan (\d+) soal uraian/.exec(prompt)?.[1] ?? 1);
+      return {
+        text: JSON.stringify({
+          questions: [
+            ...Array.from({ length: mc }, (_, i) => ({
+              kind: "pilihan_ganda",
+              prompt: `Soal uji pilihan ganda ${i + 1}: manakah pernyataan yang paling sesuai dengan materi?`,
+              options: ["Pilihan A", "Pilihan B", "Pilihan C", "Pilihan D"],
+              correctOption: i % 4,
+              explanation: "Penjelasan dari penyedia uji.",
+              sourceExcerpt: "",
+            })),
+            ...Array.from({ length: es }, (_, i) => ({
+              kind: "uraian",
+              prompt: `Soal uji uraian ${i + 1}: analisis persoalan dalam materi beserta alasannya.`,
+              guidance: "Jawaban memuat pokok persoalan, alasan, dan bukti dari materi.",
+              sourceExcerpt: "",
+            })),
+          ],
+        }),
+        inputTokens: 200,
+        outputTokens: 400,
+        latencyMs: 1,
+      };
+    }
     if (prompt.includes("=== RENCANA ENAM UNIT ===")) {
       const sourceExcerpt = (
         prompt
