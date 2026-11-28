@@ -1548,6 +1548,7 @@ export type Database = {
           id: string;
           join_code: string;
           name: string;
+          research_group: string | null;
           status: Database["public"]["Enums"]["publication_status"];
           updated_at: string;
         };
@@ -1562,6 +1563,7 @@ export type Database = {
           id?: string;
           join_code?: string;
           name: string;
+          research_group?: string | null;
           status?: Database["public"]["Enums"]["publication_status"];
           updated_at?: string;
         };
@@ -1576,6 +1578,7 @@ export type Database = {
           id?: string;
           join_code?: string;
           name?: string;
+          research_group?: string | null;
           status?: Database["public"]["Enums"]["publication_status"];
           updated_at?: string;
         };
@@ -3610,6 +3613,122 @@ export type Database = {
       request_enrollment: {
         Args: { p_join_code: string };
         Returns: Json;
+      };
+      research_admin_sessions: { Args: never; Returns: Json };
+      research_class_overview: { Args: { p_class_id: string }; Returns: Json };
+      research_draw_sample: {
+        Args: { p_session_id: string; p_percent: number };
+        Returns: number;
+      };
+      research_finalize_session: {
+        Args: { p_session_id: string };
+        Returns: number;
+      };
+      research_interview_list: { Args: never; Returns: Json };
+      research_interview_save: {
+        Args: {
+          p_id: string | null;
+          p_class_id: string;
+          p_guide_key: string;
+          p_interviewee: string;
+          p_answers: Json;
+          p_summary: string | null;
+        };
+        Returns: string;
+      };
+      research_questionnaire_submit: {
+        Args: {
+          p_session_id: string;
+          p_answers: Json;
+          p_open_answer: string | null;
+        };
+        Returns: undefined;
+      };
+      research_rater_assign: {
+        Args: { p_session_id: string; p_slot: number; p_rater_id: string };
+        Returns: undefined;
+      };
+      research_rater_queue: { Args: never; Returns: Json };
+      research_rater_save: {
+        Args: {
+          p_attempt_id: string;
+          p_marking: Json;
+          p_notes: string | null;
+          p_submit: boolean;
+        };
+        Returns: Json;
+      };
+      research_rater_sheet: { Args: { p_attempt_id: string }; Returns: Json };
+      research_resolve_item: {
+        Args: {
+          p_attempt_id: string;
+          p_item: number;
+          p_score: number;
+          p_method: string;
+          p_reason: string;
+        };
+        Returns: undefined;
+      };
+      research_scoring_detail: {
+        Args: { p_session_id: string };
+        Returns: Json;
+      };
+      research_session_create: {
+        Args: {
+          p_class_id: string;
+          p_kind: string;
+          p_purpose?: string;
+          p_instrument_key?: string;
+        };
+        Returns: string;
+      };
+      research_session_set_status: {
+        Args: { p_session_id: string; p_status: string };
+        Returns: undefined;
+      };
+      research_set_class_group: {
+        Args: { p_class_id: string; p_group: string };
+        Returns: undefined;
+      };
+      research_student_sessions: {
+        Args: { p_class_id: string };
+        Returns: Json;
+      };
+      research_test_save: {
+        Args: { p_attempt_id: string; p_answers: Json; p_submit: boolean };
+        Returns: Json;
+      };
+      research_test_start: { Args: { p_session_id: string }; Returns: Json };
+      research_validation_by_token: {
+        Args: { p_token_hash: string };
+        Returns: Json;
+      };
+      research_validation_results: { Args: never; Returns: Json };
+      research_validation_save: {
+        Args: {
+          p_token_hash: string;
+          p_sheet: string;
+          p_scores: Json;
+          p_suggestion: string | null;
+          p_conclusion: string | null;
+          p_submit: boolean;
+        };
+        Returns: undefined;
+      };
+      research_validator_create: {
+        Args: {
+          p_full_name: string;
+          p_expertise: string;
+          p_institution: string;
+          p_sheets: string[];
+          p_token_hash: string;
+          p_expires_at: string;
+        };
+        Returns: string;
+      };
+      research_validator_revoke: {
+        Args: { p_validator_id: string };
+        Returns: undefined;
       };
       decide_enrollment_request: {
         Args: {

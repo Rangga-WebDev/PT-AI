@@ -55,6 +55,18 @@ export default async function StudentClassDetailPage({
       count: `${units.length} unit`,
       description: "Latihan berpikir kritis bertahap.",
     },
+    {
+      href: `${base}/schedule`,
+      label: "Jadwal",
+      count: "3 hari",
+      description: "Urutan pratest, tahap PT-AI, angket, dan pascates.",
+    },
+    {
+      href: `${base}/instruments`,
+      label: "Tes & angket",
+      count: "Penelitian",
+      description: "Pratest, pascates, dan angket yang dibuka dosen.",
+    },
   ];
 
   return (

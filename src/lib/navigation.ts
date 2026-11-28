@@ -164,6 +164,17 @@ export const LECTURER_NAV: NavSection[] = [
         href: "/app/lecturer/preliminary-study",
         icon: "analytics",
       },
+      { label: "Penyekoran", href: "/app/lecturer/scoring", icon: "review" },
+      {
+        label: "Wawancara",
+        href: "/app/lecturer/research/interviews",
+        icon: "users",
+      },
+      {
+        label: "Rundown lapangan",
+        href: "/app/lecturer/research/rundown",
+        icon: "guide",
+      },
     ],
   },
 ];
@@ -223,6 +234,26 @@ export const ADMIN_NAV: NavSection[] = [
         label: "Studi pendahuluan",
         href: "/app/admin/preliminary-study",
         icon: "analytics",
+      },
+      {
+        label: "Penyekoran & reliabilitas",
+        href: "/app/admin/research/scoring",
+        icon: "review",
+      },
+      {
+        label: "Validasi ahli",
+        href: "/app/admin/research/validation",
+        icon: "analytics",
+      },
+      {
+        label: "Wawancara",
+        href: "/app/admin/research/interviews",
+        icon: "users",
+      },
+      {
+        label: "Rundown lapangan",
+        href: "/app/admin/research/rundown",
+        icon: "guide",
       },
     ],
   },

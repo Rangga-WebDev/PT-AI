@@ -1,5 +1,6 @@
 /** @format */
 
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AnalyticsCard } from "@/components/cards/insight-cards";
@@ -7,10 +8,12 @@ import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState } from "@/components/shared/states/empty-state";
+import { ClassResearchPanel } from "@/features/research/components/class-research-panel";
 import {
   InstrumentForm,
   MeasurementForm,
 } from "@/features/research/components/instrument-forms";
+import type { ClassOverview } from "@/lib/research/instrument-types";
 import { requireLecturerOfClass } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -32,7 +35,7 @@ export default async function ClassInstrumentsPage({
 
   const supabase = await createClient();
 
-  const [classItem, members, instruments] = await Promise.all([
+  const [classItem, members, instruments, overviewResult] = await Promise.all([
     getClassDetail(classId),
     listClassMembers(classId),
     supabase
@@ -41,11 +44,23 @@ export default async function ClassInstrumentsPage({
       .eq("class_id", classId)
       .in("assessment_type", ["pretest", "posttest"])
       .order("created_at"),
+    supabase.rpc("research_class_overview", { p_class_id: classId }),
   ]);
 
   if (!classItem) notFound();
 
-  const rows = instruments.data ?? [];
+  const overview = (overviewResult.data as unknown as ClassOverview | null) ?? {
+    researchGroup: null,
+    sessions: [],
+  };
+  // Instrumen yang dibuat sesi daring diskornya lewat penilaian tersamar,
+  // bukan lewat formulir manual di bawah.
+  const sessionAssessments = new Set(
+    overview.sessions.map((session) => session.assessmentId),
+  );
+  const rows = (instruments.data ?? []).filter(
+    (row) => !sessionAssessments.has(row.id),
+  );
   // `ClassMemberView.id` adalah id pendaftaran, bukan profil; skor merujuk profil.
   const students = members.students.map((student) => ({
     id: student.profileId,
@@ -56,14 +71,29 @@ export default async function ClassInstrumentsPage({
     <PageContainer>
       <PageHeader
         eyebrow={`${classItem.courseName} · ${classItem.code}`}
-        title="Instrumen pretest dan posttest"
-        description="Skor instrumen tersimpan terpisah dari penilaian rubrik, sehingga perbandingan sebelum dan sesudah perlakuan tetap sah untuk penelitian."
+        title="Instrumen penelitian"
+        description="Tes berpikir kritis dan angket dikerjakan mahasiswa langsung di PT-AI. Skor tes masuk lewat penilaian tersamar dua penilai, terpisah dari penilaian rubrik."
+        actions={
+          <Link
+            href="/app/lecturer/research/rundown"
+            className="text-sm text-primary underline-offset-4 hover:underline"
+          >
+            Rundown lapangan
+          </Link>
+        }
       />
 
       <div className="flex flex-col gap-5">
         <AnalyticsCard
-          title="Tambah instrumen"
-          description="Satu instrumen untuk setiap pengukuran."
+          title="Tes dan angket daring"
+          description="Siapkan sesi, buka saat kelas siap, dan tutup setelah waktu habis."
+        >
+          <ClassResearchPanel classId={classId} overview={overview} />
+        </AnalyticsCard>
+
+        <AnalyticsCard
+          title="Instrumen manual (opsional)"
+          description="Untuk pengukuran di luar tes daring, misalnya skor yang dinilai di luar PT-AI."
         >
           <InstrumentForm classId={classId} />
         </AnalyticsCard>

@@ -24,6 +24,7 @@ export function lecturerClassNav(classId: string): ClassNavItem[] {
     { label: "Mahasiswa", href: `${base}/students`, available: true },
     { label: "Review", href: "/app/lecturer/review", available: true },
     { label: "Progres", href: `${base}/analytics`, available: true },
+    { label: "Instrumen", href: `${base}/instruments`, available: true },
   ];
 }
 
@@ -38,6 +39,8 @@ export function studentClassNav(classId: string): ClassNavItem[] {
     { label: "Diskusi", href: `${base}/discussion`, available: true },
     { label: "Portofolio", href: `${base}/portfolio`, available: true },
     { label: "Progres", href: "/app/student/progress", available: true },
+    { label: "Jadwal", href: `${base}/schedule`, available: true },
+    { label: "Tes & angket", href: `${base}/instruments`, available: true },
   ];
 }
 

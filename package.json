@@ -31,7 +31,8 @@
     "check:schema": "node --env-file-if-exists=.env.local scripts/verify-schema.mjs",
     "check:clean": "node --env-file-if-exists=.env.local scripts/check-cleanliness.mjs",
     "check:maintenance": "node --env-file-if-exists=.env.local scripts/verify-maintenance.mjs",
-    "docs:guides": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-guides.mjs"
+    "docs:guides": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-guides.mjs",
+    "docs:rundown": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-rundown-pdf.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

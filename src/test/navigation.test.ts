@@ -77,10 +77,12 @@ describe("prioritas navigasi", () => {
       const research = sections.find(
         (section) => section.title === "Penelitian",
       );
-      expect(research?.items.map((item) => item.href)).toEqual([href]);
-      expect(mobileBarItems(sections).map((item) => item.href)).not.toContain(
-        href,
-      );
+      const researchHrefs = research?.items.map((item) => item.href) ?? [];
+      expect(researchHrefs[0]).toBe(href);
+      const mobile = mobileBarItems(sections).map((item) => item.href);
+      for (const item of researchHrefs) {
+        expect(mobile).not.toContain(item);
+      }
     }
     expect(
       STUDENT_NAV.flatMap((section) => section.items).some((item) =>
