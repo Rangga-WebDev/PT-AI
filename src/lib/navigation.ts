@@ -224,6 +224,11 @@ export const ADMIN_NAV: NavSection[] = [
         href: "/app/admin/preliminary-study",
         icon: "analytics",
       },
+      {
+        label: "Validasi ahli",
+        href: "/app/admin/expert-validation",
+        icon: "review",
+      },
     ],
   },
 ];

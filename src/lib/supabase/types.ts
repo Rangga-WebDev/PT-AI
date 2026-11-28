@@ -1603,6 +1603,51 @@ export type Database = {
           },
         ];
       };
+      expert_validations: {
+        Row: {
+          conclusion: string;
+          created_at: string;
+          created_by: string;
+          expertise: string;
+          id: string;
+          institution: string;
+          organization_id: string;
+          scores: Json;
+          sheet: string;
+          suggestions: string;
+          validated_on: string;
+          validator_name: string;
+        };
+        Insert: {
+          conclusion: string;
+          created_at?: string;
+          created_by: string;
+          expertise: string;
+          id?: string;
+          institution: string;
+          organization_id: string;
+          scores: Json;
+          sheet: string;
+          suggestions?: string;
+          validated_on: string;
+          validator_name: string;
+        };
+        Update: {
+          conclusion?: string;
+          created_at?: string;
+          created_by?: string;
+          expertise?: string;
+          id?: string;
+          institution?: string;
+          organization_id?: string;
+          scores?: Json;
+          sheet?: string;
+          suggestions?: string;
+          validated_on?: string;
+          validator_name?: string;
+        };
+        Relationships: [];
+      };
       class_messages: {
         Row: {
           author_id: string;
