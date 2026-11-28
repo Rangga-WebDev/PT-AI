@@ -229,6 +229,11 @@ export const ADMIN_NAV: NavSection[] = [
         href: "/app/admin/expert-validation",
         icon: "review",
       },
+      {
+        label: "Tes berpikir kritis",
+        href: "/app/admin/critical-thinking-test",
+        icon: "analytics",
+      },
     ],
   },
 ];

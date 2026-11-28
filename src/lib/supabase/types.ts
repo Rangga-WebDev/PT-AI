@@ -1603,6 +1603,51 @@ export type Database = {
           },
         ];
       };
+      ct_test_scores: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          marks: Json;
+          note: string;
+          organization_id: string;
+          rater_name: string;
+          rater_no: number;
+          sheet_code: string;
+          study_group: string;
+          test_set: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          marks: Json;
+          note?: string;
+          organization_id: string;
+          rater_name: string;
+          rater_no: number;
+          sheet_code: string;
+          study_group: string;
+          test_set: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          marks?: Json;
+          note?: string;
+          organization_id?: string;
+          rater_name?: string;
+          rater_no?: number;
+          sheet_code?: string;
+          study_group?: string;
+          test_set?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       expert_validations: {
         Row: {
           conclusion: string;
