@@ -12,7 +12,7 @@ import process from "node:process";
 
 import pg from "pg";
 
-import { CREDENTIAL_HELP, resolveConnectionString } from "./db-connection.mjs";
+import { CREDENTIAL_HELP, resolveConnectionString, sslOption } from "./db-connection.mjs";
 
 const MIGRATIONS_DIR = path.resolve("supabase/migrations");
 
@@ -28,7 +28,7 @@ const requested = process.argv.slice(2);
 
 const client = new pg.Client({
   connectionString,
-  ssl: { rejectUnauthorized: false },
+  ssl: sslOption(),
 });
 
 try {

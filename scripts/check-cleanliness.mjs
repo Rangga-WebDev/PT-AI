@@ -9,7 +9,7 @@ import process from "node:process";
 
 import pg from "pg";
 
-import { CREDENTIAL_HELP, resolveConnectionString } from "./db-connection.mjs";
+import { CREDENTIAL_HELP, resolveConnectionString, sslOption } from "./db-connection.mjs";
 
 const connectionString = resolveConnectionString();
 if (!connectionString) {
@@ -19,7 +19,7 @@ if (!connectionString) {
 
 const client = new pg.Client({
   connectionString,
-  ssl: { rejectUnauthorized: false },
+  ssl: sslOption(),
 });
 await client.connect();
 

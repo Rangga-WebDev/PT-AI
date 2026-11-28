@@ -11,7 +11,7 @@ import process from "node:process";
 import { GoogleGenAI } from "@google/genai";
 import pg from "pg";
 
-import { CREDENTIAL_HELP, resolveConnectionString } from "./db-connection.mjs";
+import { CREDENTIAL_HELP, resolveConnectionString, sslOption } from "./db-connection.mjs";
 
 const geminiKey = process.env.GEMINI_API_KEY;
 
@@ -28,7 +28,7 @@ if (!connectionString) fail(CREDENTIAL_HELP);
 const ai = new GoogleGenAI({ apiKey: geminiKey });
 const client = new pg.Client({
   connectionString,
-  ssl: { rejectUnauthorized: false },
+  ssl: sslOption(),
 });
 
 function normalize(values) {

@@ -2,7 +2,7 @@
 
 import pg from "pg";
 import { parseArgs } from "node:util";
-import { resolveConnectionString } from "./db-connection.mjs";
+import { resolveConnectionString, sslOption } from "./db-connection.mjs";
 
 const { values } = parseArgs({
   options: {
@@ -34,7 +34,7 @@ const connectionString = resolveConnectionString();
 if (!connectionString) throw new Error("Konfigurasi database belum tersedia.");
 const client = new pg.Client({
   connectionString,
-  ssl: { rejectUnauthorized: false },
+  ssl: sslOption(),
 });
 try {
   await client.connect();

@@ -11,7 +11,7 @@ import process from "node:process";
 
 import pg from "pg";
 
-import { resolveConnectionString } from "./db-connection.mjs";
+import { resolveConnectionString, sslOption } from "./db-connection.mjs";
 
 const SEED_DIR = path.resolve("supabase/seed");
 
@@ -26,7 +26,7 @@ if (!connectionString) {
 
 const client = new pg.Client({
   connectionString,
-  ssl: { rejectUnauthorized: false },
+  ssl: sslOption(),
 });
 
 try {

@@ -40,6 +40,14 @@ export function resolveConnectionString() {
   return null;
 }
 
+/** Supabase lokal (Docker) tidak melayani SSL; cloud tetap memakai SSL. */
+export function sslOption() {
+  const url = resolveConnectionString() ?? "";
+  return /@(127\.0\.0\.1|localhost|host\.docker\.internal)[:/]/.test(url)
+    ? false
+    : { rejectUnauthorized: false };
+}
+
 export const CREDENTIAL_HELP =
   "Kredensial database belum tersedia.\n\n" +
   "Pilih salah satu, tambahkan ke .env.local:\n\n" +

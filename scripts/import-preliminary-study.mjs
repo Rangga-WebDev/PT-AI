@@ -17,7 +17,7 @@ import { parseArgs } from "node:util";
 
 import pg from "pg";
 
-import { CREDENTIAL_HELP, resolveConnectionString } from "./db-connection.mjs";
+import { CREDENTIAL_HELP, resolveConnectionString, sslOption } from "./db-connection.mjs";
 import {
   buildImportPlan,
   DEFAULT_EXPECTED_RESPONDENTS,
@@ -108,7 +108,7 @@ if (!connectionString) fail(CREDENTIAL_HELP);
 
 const client = new pg.Client({
   connectionString,
-  ssl: { rejectUnauthorized: false },
+  ssl: sslOption(),
 });
 
 async function writePlan() {

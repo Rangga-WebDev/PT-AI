@@ -11,7 +11,7 @@ import process from "node:process";
 
 import pg from "pg";
 
-import { CREDENTIAL_HELP, resolveConnectionString } from "./db-connection.mjs";
+import { CREDENTIAL_HELP, resolveConnectionString, sslOption } from "./db-connection.mjs";
 
 const TESTS_DIR = path.resolve("supabase/tests");
 
@@ -28,7 +28,7 @@ if (!connectionString) {
 
 const client = new pg.Client({
   connectionString,
-  ssl: { rejectUnauthorized: false },
+  ssl: sslOption(),
 });
 
 // pgTAP mengeluarkan baris TAP sebagai satu kolom teks per baris hasil.
