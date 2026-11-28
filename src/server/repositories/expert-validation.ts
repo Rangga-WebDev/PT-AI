@@ -25,7 +25,7 @@ const scoresSchema = z.record(z.string(), z.number().int().min(1).max(4));
 
 /** Seluruh lembar validasi organisasi, urut waktu input. Khusus admin. */
 export async function listExpertValidations(): Promise<ExpertValidation[]> {
-  await requireRoleOrThrow("admin");
+  await requireRoleOrThrow("admin", "lecturer");
   const supabase = await createClient();
   const rows = unwrap(
     await supabase

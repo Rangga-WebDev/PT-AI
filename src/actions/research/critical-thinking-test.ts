@@ -8,7 +8,7 @@ import { z } from "zod";
 import type { FormState } from "@/actions/administration/accounts";
 import { toActionError } from "@/lib/errors";
 import { GROUPS, ITEMS, type SheetMarks } from "@/lib/research/critical-thinking-test";
-import { requireAdminAccess } from "@/lib/supabase/auth";
+import { requireRoleOrThrow } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/types";
 
@@ -31,7 +31,7 @@ export async function saveTestScoreAction(
   formData: FormData,
 ): Promise<FormState> {
   try {
-    const admin = await requireAdminAccess();
+    const admin = await requireRoleOrThrow("admin", "lecturer");
     const parsed = headerSchema.safeParse({
       testSet: formData.get("testSet"),
       group: formData.get("group"),
@@ -70,6 +70,7 @@ export async function saveTestScoreAction(
     if (error) return fail(error);
 
     revalidatePath(PATH);
+    revalidatePath(PATH.replace("/admin/", "/lecturer/"));
     return {
       ok: true,
       message: `Lembar ${parsed.data.sheetCode} (Perangkat ${parsed.data.testSet}, penilai ${parsed.data.raterNo}) tersimpan.`,
@@ -84,13 +85,14 @@ export async function deleteTestScoreAction(
   formData: FormData,
 ): Promise<FormState> {
   try {
-    await requireAdminAccess();
+    await requireRoleOrThrow("admin", "lecturer");
     const id = z.string().uuid().safeParse(formData.get("id"));
     if (!id.success) return { error: "Data penyekoran tidak valid." };
     const supabase = await createClient();
     const { error } = await supabase.from("ct_test_scores").delete().eq("id", id.data);
     if (error) return fail(error);
     revalidatePath(PATH);
+    revalidatePath(PATH.replace("/admin/", "/lecturer/"));
     return { ok: true };
   } catch (error) {
     return fail(error);

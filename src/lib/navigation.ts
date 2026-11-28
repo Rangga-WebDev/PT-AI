@@ -164,6 +164,16 @@ export const LECTURER_NAV: NavSection[] = [
         href: "/app/lecturer/preliminary-study",
         icon: "analytics",
       },
+      {
+        label: "Validasi ahli",
+        href: "/app/lecturer/expert-validation",
+        icon: "review",
+      },
+      {
+        label: "Penyekoran tes",
+        href: "/app/lecturer/critical-thinking-test",
+        icon: "analytics",
+      },
     ],
   },
 ];

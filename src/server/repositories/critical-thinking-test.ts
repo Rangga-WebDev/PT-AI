@@ -29,7 +29,7 @@ const marksSchema = z.record(z.string(), markSchema);
 
 /** Seluruh lembar berkode yang sudah disekor di organisasi ini. Khusus admin. */
 export async function listTestScoreSheets(): Promise<TestScoreSheet[]> {
-  await requireRoleOrThrow("admin");
+  await requireRoleOrThrow("admin", "lecturer");
   const supabase = await createClient();
   const rows = unwrap(
     await supabase

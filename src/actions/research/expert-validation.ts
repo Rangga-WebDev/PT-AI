@@ -13,7 +13,7 @@ import {
   sheetItems,
   SHEET_KEYS,
 } from "@/lib/research/expert-validation";
-import { requireAdminAccess } from "@/lib/supabase/auth";
+import { requireRoleOrThrow } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 
 const PATH = "/app/admin/expert-validation";
@@ -37,7 +37,7 @@ export async function saveExpertValidationAction(
   formData: FormData,
 ): Promise<FormState> {
   try {
-    const admin = await requireAdminAccess();
+    const admin = await requireRoleOrThrow("admin", "lecturer");
 
     const parsed = headerSchema.safeParse({
       sheet: formData.get("sheet"),
@@ -82,6 +82,7 @@ export async function saveExpertValidationAction(
     if (error) return fail(error);
 
     revalidatePath(PATH);
+    revalidatePath(PATH.replace("/admin/", "/lecturer/"));
     return { ok: true, message: `Lembar ${sheet.key} dari ${parsed.data.validatorName} tersimpan.` };
   } catch (error) {
     return fail(error);
@@ -93,7 +94,7 @@ export async function deleteExpertValidationAction(
   formData: FormData,
 ): Promise<FormState> {
   try {
-    await requireAdminAccess();
+    await requireRoleOrThrow("admin", "lecturer");
     const id = z.string().uuid().safeParse(formData.get("id"));
     if (!id.success) return { error: "Data validasi tidak valid." };
 
@@ -102,6 +103,7 @@ export async function deleteExpertValidationAction(
     if (error) return fail(error);
 
     revalidatePath(PATH);
+    revalidatePath(PATH.replace("/admin/", "/lecturer/"));
     return { ok: true };
   } catch (error) {
     return fail(error);
