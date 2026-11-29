@@ -1,6 +1,7 @@
 /** @format */
 
 import Link from "next/link";
+import { after } from "next/server";
 import { notFound } from "next/navigation";
 
 import { AnalyticsCard } from "@/components/cards/insight-cards";
@@ -37,7 +38,7 @@ export default async function ClassAnalyticsPage({
 
   const lecturer = await requireLecturerOfClass(classId);
   // Respons yang belum punya keputusan dinilai agen lebih dulu.
-  await autoAssessAttempts(lecturer.id, { classId });
+  after(() => autoAssessAttempts(lecturer.id, { classId }));
 
   const [classItem, snapshot, events, fidelity, observations, pending] =
     await Promise.all([

@@ -4,5 +4,8 @@
       "path": "/api/maintenance",
       "schedule": "0 18 * * *"
     }
+  ],
+  "regions": [
+    "sin1"
   ]
 }

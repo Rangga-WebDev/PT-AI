@@ -16,19 +16,25 @@ import { summarizeDimensions } from "@/lib/analytics/aggregate";
 import { requireStudentAccess } from "@/lib/supabase/auth";
 import { listDimensionMeasurements } from "@/server/repositories/analytics";
 import { listStudentUnits } from "@/server/repositories/content";
+import { listStudentGrades } from "@/server/repositories/grades";
 import { listPendingSourcesForStudent } from "@/server/repositories/sources";
 
 export const metadata: Metadata = {
   title: "Dashboard mahasiswa",
 };
 
+function fmtScore(n: number) {
+  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
 export default async function StudentDashboardPage() {
   const user = await requireStudentAccess();
 
-  const [units, pendingSources, measurements] = await Promise.all([
+  const [units, pendingSources, measurements, grades] = await Promise.all([
     listStudentUnits(undefined, 64),
     listPendingSourcesForStudent(user.id),
     listDimensionMeasurements(user.id),
+    listStudentGrades(user.id),
   ]);
   const activeUnit = units[0] ?? null;
   const dimensions = summarizeDimensions(measurements);
@@ -102,6 +108,41 @@ export default async function StudentDashboardPage() {
             />
           ))}
         </BentoGrid>
+
+        <section aria-labelledby="nilai-saya" className="flex flex-col gap-3 pt-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="nilai-saya" className="font-heading text-h4 font-semibold">
+              Nilai saya
+            </h2>
+            <span className="text-xs text-muted-foreground">Langsung muncul setelah dinilai agen; dosen dapat meninjau.</span>
+          </div>
+          {grades.length === 0 ? (
+            <EmptyState description="Belum ada nilai. Nilai muncul begitu tugas, ujian, atau respons PT-AI Anda dinilai." />
+          ) : (
+            <ul className="flex flex-col border-t border-border">
+              {grades.map((g) => (
+                <li key={g.key} className="border-b border-border">
+                  <Link
+                    href={g.href}
+                    className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3 hover:bg-surface-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                  >
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-sm">
+                        {user.fullName} mendapatkan nilai{" "}
+                        <span className="font-semibold tabular-nums">{fmtScore(g.score)}</span>
+                        {g.max ? <span className="text-muted-foreground"> / {fmtScore(g.max)}</span> : null} di {g.kind.toLowerCase()} “{g.title}”
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {g.kind}
+                        {g.context ? ` · ${g.context}` : ""} · dinilai {g.gradedBy}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </PageContainer>
   );

@@ -114,6 +114,10 @@ export interface ReviewQueueRow {
   submittedAt: string;
   content: string;
   assessed: boolean;
+  /** Nilai terbaru (agen atau dosen) dan asalnya. */
+  score: number | null;
+  scoredBy: "system" | "lecturer" | null;
+  outcome: string | null;
 }
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
@@ -141,6 +145,32 @@ async function lecturerDecisions(
   }
 
   return decided;
+}
+
+/** Keputusan final terbaru per `aktivitas:mahasiswa`. */
+async function latestResults(
+  supabase: ServerClient,
+  activityIds: string[],
+): Promise<Map<string, { score: number | null; by: "system" | "lecturer"; outcome: string }>> {
+  const out = new Map<string, { score: number | null; by: "system" | "lecturer"; outcome: string }>();
+  for (let start = 0; start < activityIds.length; start += ACTIVITY_CHUNK) {
+    const { data } = await supabase
+      .from("mastery_results")
+      .select("activity_id, student_id, score, evaluator_kind, outcome, decided_at")
+      .eq("is_final", true)
+      .in("activity_id", activityIds.slice(start, start + ACTIVITY_CHUNK))
+      .order("decided_at", { ascending: false });
+    for (const r of data ?? []) {
+      const key = `${r.activity_id}:${r.student_id}`;
+      if (out.has(key)) continue;
+      out.set(key, {
+        score: r.score === null ? null : Number(r.score),
+        by: r.evaluator_kind as "system" | "lecturer",
+        outcome: r.outcome,
+      });
+    }
+  }
+  return out;
 }
 
 /**
@@ -173,8 +203,10 @@ export async function listReviewQueue(): Promise<ReviewQueueRow[]> {
     "listReviewQueue",
   );
 
-  const decided = await lecturerDecisions(supabase, [
-    ...new Set(rows.map((row) => row.activity_id)),
+  const activityIds = [...new Set(rows.map((row) => row.activity_id))];
+  const [decided, latest] = await Promise.all([
+    lecturerDecisions(supabase, activityIds),
+    latestResults(supabase, activityIds),
   ]);
 
   return rows.map((row) => ({
@@ -189,6 +221,9 @@ export async function listReviewQueue(): Promise<ReviewQueueRow[]> {
     submittedAt: row.submitted_at,
     content: row.content,
     assessed: decided.has(`${row.activity_id}:${row.student_id}`),
+    score: latest.get(`${row.activity_id}:${row.student_id}`)?.score ?? null,
+    scoredBy: latest.get(`${row.activity_id}:${row.student_id}`)?.by ?? null,
+    outcome: latest.get(`${row.activity_id}:${row.student_id}`)?.outcome ?? null,
   }));
 }
 

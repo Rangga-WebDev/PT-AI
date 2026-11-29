@@ -2,6 +2,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { after } from "next/server";
 
 import { AnalyticsCard } from "@/components/cards/insight-cards";
 import { PageContainer } from "@/components/layout/page-container";
@@ -23,7 +24,8 @@ export const metadata: Metadata = {
 
 export default async function LecturerReviewPage() {
   const lecturer = await requireLecturerAccess();
-  await autoAssessAttempts(lecturer.id, {});
+  // Penilaian agen berjalan setelah halaman terkirim agar tidak memperlambat.
+  after(() => autoAssessAttempts(lecturer.id, {}));
   const [queue, pending] = await Promise.all([
     listReviewQueue(),
     listPendingAssessments(),
@@ -63,12 +65,23 @@ export default async function LecturerReviewPage() {
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
+                      {item.score !== null ? (
+                        <span className="font-mono text-sm tabular-nums">
+                          {Math.round(item.score)}
+                          <span className="text-xs text-subtle">
+                            {" "}
+                            · {item.scoredBy === "lecturer" ? "dosen" : "agen"}
+                          </span>
+                        </span>
+                      ) : null}
                       {item.assessed ? (
                         <StatusBadge status="verified">
                           Sudah dinilai
                         </StatusBadge>
                       ) : (
-                        <StatusBadge status="draft">Belum dinilai</StatusBadge>
+                        <StatusBadge status="draft">
+                          {item.scoredBy === "system" ? "Dinilai agen · belum ditinjau" : "Belum dinilai"}
+                        </StatusBadge>
                       )}
                       <Link
                         href={`/app/lecturer/review/${item.attemptId}`}
