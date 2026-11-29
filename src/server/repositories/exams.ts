@@ -291,3 +291,63 @@ export async function examMaxScores(examIds: string[]): Promise<Map<string, numb
 export function attemptTotal(a: Pick<ExamAttemptRow, "objectiveScore" | "essayScores">): number {
   return (a.objectiveScore ?? 0) + Object.values(a.essayScores).reduce((n, v) => n + Number(v || 0), 0);
 }
+
+export interface AdminExamRow extends ExamSummary {
+  className: string;
+  classCode: string;
+  attemptCount: number;
+  submittedCount: number;
+  averagePercent: number | null;
+  violations: number;
+}
+
+/** Ringkasan seluruh sesi di organisasi untuk admin (RLS: admin_read_all, hanya baca). */
+export async function listAllExamsForAdmin(): Promise<AdminExamRow[]> {
+  const supabase = await createClient();
+  const rows = unwrap(
+    await supabase
+      .from("exams")
+      .select(`${EXAM_COLUMNS}, classes(name, code)`)
+      .order("opens_at", { ascending: false })
+      .limit(500),
+    "listAllExamsForAdmin",
+  );
+  const exams = rows as unknown as (ExamRow & { classes: { name: string; code: string } | null })[];
+  const ids = exams.map((e) => e.id);
+  if (ids.length === 0) return [];
+  const [{ data: attempts }, max] = await Promise.all([
+    supabase.from("exam_attempts").select("exam_id, submitted_at, violations, objective_score, essay_scores").in("exam_id", ids),
+    examMaxScores(ids),
+  ]);
+  const agg = new Map<string, { n: number; done: number; sum: number; graded: number; v: number }>();
+  for (const a of attempts ?? []) {
+    const g = agg.get(a.exam_id) ?? { n: 0, done: 0, sum: 0, graded: 0, v: 0 };
+    g.n++;
+    g.v += a.violations;
+    if (a.submitted_at) {
+      g.done++;
+      const total = attemptTotal({
+        objectiveScore: a.objective_score === null ? null : Number(a.objective_score),
+        essayScores: (a.essay_scores ?? {}) as Record<string, number>,
+      });
+      const m = max.get(a.exam_id) ?? 0;
+      if (m > 0) {
+        g.sum += (total / m) * 100;
+        g.graded++;
+      }
+    }
+    agg.set(a.exam_id, g);
+  }
+  return exams.map((e) => {
+    const g = agg.get(e.id);
+    return {
+      ...toSummary(e),
+      className: e.classes?.name ?? "—",
+      classCode: e.classes?.code ?? "",
+      attemptCount: g?.n ?? 0,
+      submittedCount: g?.done ?? 0,
+      averagePercent: g && g.graded ? g.sum / g.graded : null,
+      violations: g?.v ?? 0,
+    };
+  });
+}

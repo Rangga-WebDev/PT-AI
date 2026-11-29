@@ -224,6 +224,11 @@ export const ADMIN_NAV: NavSection[] = [
         icon: "classes",
         onMobileBar: true,
       },
+      {
+        label: "Tugas & ujian",
+        href: "/app/admin/exams",
+        icon: "review",
+      },
     ],
   },
   {
