@@ -36,6 +36,7 @@ export function PageHeader({
         <h1 className="font-heading text-h2 font-semibold text-foreground">
           {title}
         </h1>
+        <span aria-hidden="true" className="pintara-rule" />
         {description ? (
           <p className="max-w-2xl text-sm text-muted-foreground md:text-base">
             {description}
