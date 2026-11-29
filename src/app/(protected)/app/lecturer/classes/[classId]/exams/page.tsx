@@ -10,12 +10,16 @@ import { lecturerClassNav } from "@/lib/classes/navigation";
 import { examPhase, PHASE_LABEL } from "@/lib/exams/exams";
 import { requireLecturerOfClass } from "@/lib/supabase/auth";
 import { getClassDetail } from "@/server/repositories/classes";
-import { listClassExams } from "@/server/repositories/exams";
+import { listClassExams, listExtractedMaterials } from "@/server/repositories/exams";
 
 export default async function LecturerExamsPage({ params }: PageProps<"/app/lecturer/classes/[classId]/exams">) {
   const { classId } = await params;
   await requireLecturerOfClass(classId);
-  const [classItem, exams] = await Promise.all([getClassDetail(classId), listClassExams(classId)]);
+  const [classItem, exams, materials] = await Promise.all([
+    getClassDetail(classId),
+    listClassExams(classId),
+    listExtractedMaterials(classId),
+  ]);
   if (!classItem) notFound();
   const base = `/app/lecturer/classes/${classId}/exams`;
 
@@ -57,7 +61,7 @@ export default async function LecturerExamsPage({ params }: PageProps<"/app/lect
           <h2 id="buat-sesi" className="font-heading text-h4 font-semibold">
             Buat sesi baru
           </h2>
-          <ExamSettingsForm classId={classId} />
+          <ExamSettingsForm classId={classId} materials={materials} />
         </section>
       </div>
     </ClassShell>

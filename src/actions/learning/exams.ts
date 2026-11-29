@@ -10,6 +10,7 @@ import { toActionError } from "@/lib/errors";
 import {
   EXAM_KINDS,
   examStateSchema,
+  shuffle,
   suggestDuration,
   VIOLATION_KINDS,
   type ExamState,
@@ -90,8 +91,24 @@ export async function createExamAction(_prev: FormState, formData: FormData): Pr
       .single();
     if (error) return fail(error);
 
+    const target = `${lecturerBase(classId)}/${data.id}`;
+    if (formData.get("resourceId")) {
+      const gen = readGeneration(formData);
+      if (!gen.success) {
+        refresh(classId);
+        return { ok: true, message: "Sesi dibuat, tetapi jumlah soal tidak valid. Buat soal dari halaman sesi.", redirectTo: target };
+      }
+      const r = await generateInto(supabase, { id: data.id, class_id: classId }, gen.data);
+      refresh(classId, data.id);
+      return {
+        ok: true,
+        message: r.ok ? `Sesi dibuat dengan ${r.count} soal dari "${r.title}".` : `Sesi dibuat, tetapi soal gagal dibuat: ${r.error}`,
+        redirectTo: target,
+      };
+    }
+
     refresh(classId);
-    return { ok: true, message: "Sesi dibuat sebagai draf.", redirectTo: `${lecturerBase(classId)}/${data.id}` };
+    return { ok: true, message: "Sesi dibuat sebagai draf.", redirectTo: target };
   } catch (error) {
     return fail(error);
   }
@@ -240,79 +257,97 @@ export async function deleteQuestionAction(_prev: FormState, formData: FormData)
   }
 }
 
+const generationSchema = z
+  .object({
+    resourceId: z.string().uuid("Pilih modul sumber."),
+    multipleChoice: z.coerce.number().int().min(0).max(30),
+    essay: z.coerce.number().int().min(0).max(10),
+    instruction: z.string().trim().max(1000),
+    adjustDuration: z.boolean(),
+    points: z.coerce.number().positive().max(100),
+    essayPoints: z.coerce.number().positive().max(100),
+  })
+  .refine((v) => v.multipleChoice + v.essay > 0, { message: "Minimal satu soal.", path: ["multipleChoice"] });
+
+function readGeneration(formData: FormData) {
+  return generationSchema.safeParse({
+    resourceId: formData.get("resourceId"),
+    multipleChoice: formData.get("multipleChoice") ?? 0,
+    essay: formData.get("essay") ?? 0,
+    instruction: formData.get("instruction") ?? "",
+    adjustDuration: formData.get("adjustDuration") === "on",
+    points: formData.get("points") || 1,
+    essayPoints: formData.get("essayPoints") || 10,
+  });
+}
+
+/**
+ * Menjalankan agen soal lalu menyimpan hasilnya. Pilihan ganda dan uraian
+ * dicampur dalam urutan acak; urutan per mahasiswa diacak lagi saat ujian.
+ */
+async function generateInto(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  exam: { id: string; class_id: string },
+  input: z.infer<typeof generationSchema>,
+): Promise<{ ok: true; count: number; title: string } | { ok: false; error: string }> {
+  const result = await generateExamQuestions({
+    classId: exam.class_id,
+    resourceId: input.resourceId,
+    multipleChoice: input.multipleChoice,
+    essay: input.essay,
+    instruction: input.instruction,
+  });
+  if (!result.ok) return { ok: false, error: EXAM_QUESTION_MESSAGE[result.reason] };
+
+  const mixed = shuffle(result.questions, `${exam.id}:${Date.now()}`);
+  let position = await nextPosition(supabase, exam.id);
+  for (const q of mixed) {
+    const { data: row, error } = await supabase
+      .from("exam_questions")
+      .insert({
+        exam_id: exam.id,
+        position: position++,
+        kind: q.kind,
+        prompt: q.prompt,
+        options: q.kind === "pilihan_ganda" ? q.options : [],
+        points: q.kind === "pilihan_ganda" ? input.points : input.essayPoints,
+      })
+      .select("id")
+      .single();
+    if (error) return { ok: false, error: "Soal gagal disimpan." };
+    const { error: keyError } = await supabase.from("exam_answer_keys").insert({
+      question_id: row.id,
+      correct_option: q.kind === "pilihan_ganda" ? q.correctOption : null,
+      guidance: q.kind === "pilihan_ganda" ? q.explanation : q.guidance,
+    });
+    if (keyError) return { ok: false, error: "Kunci jawaban gagal disimpan." };
+  }
+
+  const update: { source_resource_id: string; duration_minutes?: number; updated_at: string } = {
+    source_resource_id: input.resourceId,
+    updated_at: new Date().toISOString(),
+  };
+  if (input.adjustDuration) {
+    const { data: all } = await supabase.from("exam_questions").select("kind").eq("exam_id", exam.id);
+    const counts = { pilihan_ganda: 0, uraian: 0 };
+    for (const r of all ?? []) counts[r.kind as keyof typeof counts] += 1;
+    update.duration_minutes = suggestDuration(counts);
+  }
+  await supabase.from("exams").update(update).eq("id", exam.id);
+  return { ok: true, count: mixed.length, title: result.resourceTitle };
+}
+
 export async function generateQuestionsAction(_prev: FormState, formData: FormData): Promise<FormState> {
   try {
     const { exam, supabase } = await loadOwnedExam(formData);
-    const input = z
-      .object({
-        resourceId: z.string().uuid("Pilih materi sumber."),
-        multipleChoice: z.coerce.number().int().min(0).max(30),
-        essay: z.coerce.number().int().min(0).max(10),
-        instruction: z.string().trim().max(1000),
-        adjustDuration: z.boolean(),
-        points: z.coerce.number().positive().max(100),
-        essayPoints: z.coerce.number().positive().max(100),
-      })
-      .refine((v) => v.multipleChoice + v.essay > 0, { message: "Minimal satu soal.", path: ["multipleChoice"] })
-      .safeParse({
-        resourceId: formData.get("resourceId"),
-        multipleChoice: formData.get("multipleChoice"),
-        essay: formData.get("essay"),
-        instruction: formData.get("instruction") ?? "",
-        adjustDuration: formData.get("adjustDuration") === "on",
-        points: formData.get("points") ?? 1,
-        essayPoints: formData.get("essayPoints") ?? 5,
-      });
+    const input = readGeneration(formData);
     if (!input.success) return { fieldErrors: input.error.flatten().fieldErrors };
-
-    const result = await generateExamQuestions({
-      classId: exam.class_id,
-      resourceId: input.data.resourceId,
-      multipleChoice: input.data.multipleChoice,
-      essay: input.data.essay,
-      instruction: input.data.instruction,
-    });
-    if (!result.ok) return { error: EXAM_QUESTION_MESSAGE[result.reason] };
-
-    let position = await nextPosition(supabase, exam.id);
-    for (const q of result.questions) {
-      const { data: row, error } = await supabase
-        .from("exam_questions")
-        .insert({
-          exam_id: exam.id,
-          position: position++,
-          kind: q.kind,
-          prompt: q.prompt,
-          options: q.kind === "pilihan_ganda" ? q.options : [],
-          points: q.kind === "pilihan_ganda" ? input.data.points : input.data.essayPoints,
-        })
-        .select("id")
-        .single();
-      if (error) return fail(error);
-      const { error: keyError } = await supabase.from("exam_answer_keys").insert({
-        question_id: row.id,
-        correct_option: q.kind === "pilihan_ganda" ? q.correctOption : null,
-        guidance: q.kind === "pilihan_ganda" ? q.explanation : q.guidance,
-      });
-      if (keyError) return fail(keyError);
-    }
-
-    const update: { source_resource_id: string; duration_minutes?: number; updated_at: string } = {
-      source_resource_id: input.data.resourceId,
-      updated_at: new Date().toISOString(),
-    };
-    if (input.data.adjustDuration) {
-      const { data: all } = await supabase.from("exam_questions").select("kind").eq("exam_id", exam.id);
-      const counts = { pilihan_ganda: 0, uraian: 0 };
-      for (const r of all ?? []) counts[r.kind as keyof typeof counts] += 1;
-      update.duration_minutes = suggestDuration(counts);
-    }
-    await supabase.from("exams").update(update).eq("id", exam.id);
-
+    const r = await generateInto(supabase, exam, input.data);
+    if (!r.ok) return { error: r.error };
     refresh(exam.class_id, exam.id);
     return {
       ok: true,
-      message: `${result.questions.length} soal dibuat AI dari "${result.resourceTitle}". Periksa setiap soal sebelum menerbitkan.`,
+      message: `${r.count} soal dibuat AI dari "${r.title}", pilihan ganda dan uraian dicampur acak. Periksa sebelum menerbitkan.`,
     };
   } catch (error) {
     return fail(error);

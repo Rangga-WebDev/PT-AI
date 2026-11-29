@@ -20,11 +20,17 @@ import { ActionForm, FieldError, InlineAction } from "@/features/administration/
 const SELECT_CLASS =
   "h-9 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
 
-export function GenerateQuestionsForm({ examId, materials }: { examId: string; materials: { id: string; title: string }[] }) {
+export function GenerateQuestionsForm({
+  examId,
+  materials,
+}: {
+  examId: string;
+  materials: { id: string; title: string; readable: boolean; reason?: string | undefined }[];
+}) {
   if (materials.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Belum ada materi yang isinya terbaca. Unggah modul (PDF berteks atau Word) di bagian Materi terlebih dahulu.
+        Belum ada materi di kelas ini. Unggah modul (PDF berteks atau Word) di bagian Materi terlebih dahulu.
       </p>
     );
   }
@@ -40,8 +46,9 @@ export function GenerateQuestionsForm({ examId, materials }: { examId: string; m
                 — Pilih materi —
               </option>
               {materials.map((m) => (
-                <option key={m.id} value={m.id}>
+                <option key={m.id} value={m.id} disabled={!m.readable}>
                   {m.title}
+                  {m.readable ? "" : ` (${m.reason ?? "isi tidak terbaca"})`}
                 </option>
               ))}
             </select>

@@ -54,7 +54,23 @@ export interface ExamSettingsValues {
   penaltyMinutes: number;
 }
 
-export function ExamSettingsForm({ classId, values }: { classId: string; values?: ExamSettingsValues }) {
+export interface SourceMaterial {
+  id: string;
+  title: string;
+  readable: boolean;
+  reason?: string | undefined;
+}
+
+export function ExamSettingsForm({
+  classId,
+  values,
+  materials,
+}: {
+  classId: string;
+  values?: ExamSettingsValues | undefined;
+  materials?: SourceMaterial[] | undefined;
+}) {
+  const [resourceId, setResourceId] = useState("");
   return (
     <ActionForm
       action={values ? updateExamSettingsAction : createExamAction}
@@ -115,6 +131,74 @@ export function ExamSettingsForm({ classId, values }: { classId: string; values?
             <Label htmlFor="instructions">Petunjuk untuk mahasiswa</Label>
             <Textarea id="instructions" name="instructions" rows={3} defaultValue={values?.instructions} />
           </div>
+
+          {!values && materials ? (
+            <fieldset className="flex flex-col gap-4 border-t border-border pt-6 md:col-span-2">
+              <legend className="mb-1 font-medium">Buat soal otomatis dari modul (AI)</legend>
+              <p className="text-sm text-muted-foreground">
+                Pilih modul yang sudah Anda unggah di Materi. Agen AI membaca isinya lalu menyusun soal pilihan ganda
+                dan uraian, dicampur dalam urutan acak. Urutan soal dan pilihan jawaban juga diacak berbeda untuk setiap
+                mahasiswa. Kosongkan bila ingin menulis soal sendiri.
+              </p>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="resourceId">Modul sumber</Label>
+                <select
+                  id="resourceId"
+                  name="resourceId"
+                  value={resourceId}
+                  onChange={(e) => setResourceId(e.target.value)}
+                  className={SELECT_CLASS}
+                >
+                  <option value="">— Tanpa soal otomatis —</option>
+                  {materials.map((m) => (
+                    <option key={m.id} value={m.id} disabled={!m.readable}>
+                      {m.title}
+                      {m.readable ? "" : ` (${m.reason ?? "isi tidak terbaca"})`}
+                    </option>
+                  ))}
+                </select>
+                {materials.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    Belum ada materi di kelas ini. Unggah modul (PDF berteks atau Word) di bagian Materi.
+                  </p>
+                ) : null}
+                <FieldError messages={state.fieldErrors?.["resourceId"]} />
+              </div>
+              {resourceId ? (
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="multipleChoice">Pilihan ganda</Label>
+                    <Input id="multipleChoice" name="multipleChoice" type="number" min={0} max={30} defaultValue={10} />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="points">Bobot per PG</Label>
+                    <Input id="points" name="points" type="number" min={0.5} step={0.5} max={100} defaultValue={1} />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="essay">Uraian</Label>
+                    <Input id="essay" name="essay" type="number" min={0} max={10} defaultValue={2} />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="essayPoints">Bobot per uraian</Label>
+                    <Input id="essayPoints" name="essayPoints" type="number" min={0.5} step={0.5} max={100} defaultValue={10} />
+                  </div>
+                  <div className="col-span-2 flex flex-col gap-2 md:col-span-4">
+                    <Label htmlFor="instruction">Arahan tambahan (opsional)</Label>
+                    <Textarea
+                      id="instruction"
+                      name="instruction"
+                      rows={2}
+                      placeholder="mis. fokus bab 2, tingkat kesulitan sedang, kaitkan dengan isu lokal"
+                    />
+                  </div>
+                  <label className="col-span-2 flex items-center gap-2 text-sm md:col-span-4">
+                    <input type="checkbox" name="adjustDuration" defaultChecked className="size-4" />
+                    Sesuaikan waktu pengerjaan otomatis dengan jumlah soal
+                  </label>
+                </div>
+              ) : null}
+            </fieldset>
+          ) : null}
         </div>
       )}
     </ActionForm>

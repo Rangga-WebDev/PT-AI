@@ -243,17 +243,32 @@ export async function countViolationsByKind(examId: string): Promise<Map<string,
   return out;
 }
 
-export async function listExtractedMaterials(classId: string): Promise<{ id: string; title: string }[]> {
+const UNREADABLE_REASON: Record<string, string> = {
+  pending: "sedang dibaca sistem",
+  failed: "gagal dibaca, unggah ulang",
+  unsupported: "format tidak didukung; pakai PDF berteks atau Word",
+};
+
+/** Semua materi kelas; yang isinya belum terbaca tetap tampil tetapi tidak bisa dipilih. */
+export async function listExtractedMaterials(
+  classId: string,
+): Promise<{ id: string; title: string; readable: boolean; reason?: string }[]> {
   const supabase = await createClient();
   const rows = unwrap(
     await supabase
       .from("learning_resources")
-      .select("id, title")
+      .select("id, title, resource_type, extraction_status")
       .eq("class_id", classId)
-      .eq("extraction_status", "succeeded")
       .is("deleted_at", null)
       .order("title"),
     "listExtractedMaterials",
   );
-  return rows;
+  return rows
+    .filter((r) => r.resource_type === "file" || r.extraction_status === "succeeded")
+    .map((r) =>
+      r.extraction_status === "succeeded"
+        ? { id: r.id, title: r.title, readable: true }
+        : { id: r.id, title: r.title, readable: false, reason: UNREADABLE_REASON[r.extraction_status] ?? "isi tidak terbaca" },
+    )
+    .sort((a, b) => Number(b.readable) - Number(a.readable));
 }

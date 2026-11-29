@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { examPhase, generatedQuestionsSchema, suggestDuration } from "@/lib/exams/exams";
+import { examPhase, generatedQuestionsSchema, shuffle, suggestDuration } from "@/lib/exams/exams";
+
+describe("pengacakan soal", () => {
+  it("tetap sama untuk benih yang sama dan berbeda antarmahasiswa", () => {
+    const items = Array.from({ length: 12 }, (_, i) => i);
+    expect(shuffle(items, "lembar-1")).toEqual(shuffle(items, "lembar-1"));
+    expect(shuffle(items, "lembar-1")).not.toEqual(shuffle(items, "lembar-2"));
+    expect([...shuffle(items, "lembar-1")].sort((a, b) => a - b)).toEqual(items);
+  });
+});
 
 describe("sesi tugas dan ujian", () => {
   it("mengusulkan durasi sesuai jumlah dan jenis soal, dibulatkan ke 5 menit", () => {

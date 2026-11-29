@@ -3,11 +3,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import { reportViolation, saveExam, startExam, submitExam } from "@/actions/learning/exams";
 import { Button } from "@/components/ui/button";
-import type { ExamState, ViolationKind } from "@/lib/exams/exams";
+import { shuffle, type ExamState, type ViolationKind } from "@/lib/exams/exams";
 import type { ExamQuestion } from "@/server/repositories/exams";
 
 function fmt(ms: number): string {
@@ -238,6 +238,20 @@ export function ExamRunner({
     setAnswers(next);
   }
 
+  // Urutan soal dan pilihan diacak per mahasiswa (tetap sama bila halaman dimuat ulang).
+  // Jawaban pilihan ganda tetap disimpan sebagai indeks asli agar penilaian tidak berubah.
+  const ordered = useMemo(
+    () =>
+      shuffle(questions, attemptId).map((q) => ({
+        ...q,
+        order: shuffle(
+          q.options.map((_, i) => i),
+          `${attemptId}:${q.id}`,
+        ),
+      })),
+    [questions, attemptId],
+  );
+
   const answered = questions.filter((q) => (answers[q.id] ?? "").trim() !== "").length;
   const low = remaining < 5 * 60 * 1000;
 
@@ -274,16 +288,16 @@ export function ExamRunner({
       ) : null}
 
       <ol className="flex flex-col gap-8">
-        {questions.map((q) => (
+        {ordered.map((q, n) => (
           <li key={q.id} className="flex flex-col gap-3 border-b border-border pb-6 last:border-b-0">
             <p className="text-sm font-medium leading-relaxed">
-              <span className="mr-2 font-mono text-muted-foreground">{q.position}.</span>
+              <span className="mr-2 font-mono text-muted-foreground">{n + 1}.</span>
               {q.prompt}
               <span className="ml-2 text-xs font-normal text-muted-foreground">({q.points} poin)</span>
             </p>
             {q.kind === "pilihan_ganda" ? (
               <div role="radiogroup" className="flex flex-col gap-2">
-                {q.options.map((opt, i) => (
+                {q.order.map((i, shown) => (
                   <label
                     key={i}
                     className="flex cursor-pointer items-start gap-3 rounded-lg border border-input px-3 py-2 text-sm has-[:checked]:border-foreground has-[:checked]:bg-surface-active"
@@ -296,8 +310,8 @@ export function ExamRunner({
                       className="mt-0.5"
                     />
                     <span>
-                      <span className="mr-2 font-mono">{String.fromCharCode(65 + i)}.</span>
-                      {opt}
+                      <span className="mr-2 font-mono">{String.fromCharCode(65 + shown)}.</span>
+                      {q.options[i]}
                     </span>
                   </label>
                 ))}
@@ -309,7 +323,7 @@ export function ExamRunner({
                 rows={8}
                 spellCheck={false}
                 autoComplete="off"
-                aria-label={`Jawaban soal ${q.position}`}
+                aria-label={`Jawaban soal ${n + 1}`}
                 className="w-full rounded-lg border border-input bg-transparent p-3 text-sm outline-none select-text focus-visible:ring-2 focus-visible:ring-ring/50"
               />
             )}
