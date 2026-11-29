@@ -10,6 +10,7 @@ import { TestScoreForm } from "@/features/research/components/test-score-form";
 import { TestPaper } from "@/features/research/components/test-score-recap";
 import { requireLecturerAccess } from "@/lib/supabase/auth";
 import { listTestScoreSheets } from "@/server/repositories/critical-thinking-test";
+import { listSubmittedSheetCodes } from "@/server/repositories/research-recap";
 
 export const metadata: Metadata = {
   title: "Penyekoran tes",
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 
 export default async function LecturerCriticalThinkingTestPage() {
   await requireLecturerAccess();
-  const sheets = await listTestScoreSheets();
+  const [sheets, codes] = await Promise.all([listTestScoreSheets(), listSubmittedSheetCodes()]);
 
   return (
     <PageContainer>
@@ -48,7 +49,7 @@ export default async function LecturerCriticalThinkingTestPage() {
           <h2 id="sekor-lembar" className="font-heading text-h4 font-semibold">
             Sekor lembar jawaban
           </h2>
-          <TestScoreForm />
+          <TestScoreForm codes={codes} />
         </section>
       </div>
     </PageContainer>

@@ -9,6 +9,7 @@ import { TestScoreForm } from "@/features/research/components/test-score-form";
 import { TestPaper, TestScoreRecap } from "@/features/research/components/test-score-recap";
 import { requireAdminAccess } from "@/lib/supabase/auth";
 import { listTestScoreSheets } from "@/server/repositories/critical-thinking-test";
+import { listSubmittedSheetCodes } from "@/server/repositories/research-recap";
 
 export const metadata: Metadata = {
   title: "Tes berpikir kritis",
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 
 export default async function AdminCriticalThinkingTestPage() {
   await requireAdminAccess();
-  const sheets = await listTestScoreSheets();
+  const [sheets, codes] = await Promise.all([listTestScoreSheets(), listSubmittedSheetCodes()]);
 
   return (
     <PageContainer>
@@ -51,7 +52,7 @@ export default async function AdminCriticalThinkingTestPage() {
             Menyimpan kode lembar dan penilai yang sama akan memperbarui skor sebelumnya. Penilai kedua menyekor secara
             mandiri; Kappa dan ICC dihitung atas skor mandiri ini sebelum diskusi.
           </p>
-          <TestScoreForm />
+          <TestScoreForm codes={codes} />
         </section>
       </div>
     </PageContainer>

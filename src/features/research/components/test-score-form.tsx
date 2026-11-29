@@ -17,6 +17,7 @@ import {
   InlineAction,
 } from "@/features/administration/components/action-form";
 import { gradeWithValidator } from "@/lib/assessment/validator-grader";
+import { SheetCodeLoader } from "@/features/research/components/respondent-form";
 import {
   GROUPS,
   ITEMS,
@@ -33,15 +34,16 @@ const EMPTY: SheetMarks = Object.fromEntries(
   ITEMS.map((item) => [String(item.no), { u: [false, false, false, false], blank: false }]),
 ) as SheetMarks;
 
-export function TestScoreForm() {
+export function TestScoreForm({ codes = [] }: { codes?: { sheetCode: string; testSet: string }[] }) {
   const [marks, setMarks] = useState<SheetMarks>(EMPTY);
   const scored = useMemo(() => scoreSheet(marks), [marks]);
   const [testSet, setTestSet] = useState<TestSet>("A");
+  const [sheetCode, setSheetCode] = useState("");
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [suggested, setSuggested] = useState<Record<number, string>>({});
 
   /** Agen validator: menandai unsur U1–U4 dari jawaban yang ditempel; penilai tetap memeriksa. */
-  function suggest(no: number, answer: string) {
+  function suggest(no: number, answer: string, set: TestSet = testSet) {
     setAnswers((prev) => ({ ...prev, [no]: answer }));
     const item = ITEMS.find((i) => i.no === no)!;
     const passage = PASSAGES.find((p) => p.no === item.passage);
@@ -49,7 +51,7 @@ export function TestScoreForm() {
       setSuggested((prev) => ({ ...prev, [no]: "" }));
       return;
     }
-    const g = gradeWithValidator({ answer, skill: item.skill, sourceText: passage?.text[testSet] });
+    const g = gradeWithValidator({ answer, skill: item.skill, sourceText: passage?.text[set] });
     setMarks((prev) => ({
       ...prev,
       [String(no)]: { u: g.elements.map((e) => e.met) as [boolean, boolean, boolean, boolean], blank: g.blank },
@@ -69,6 +71,16 @@ export function TestScoreForm() {
   }
 
   return (
+    <div className="flex flex-col gap-4">
+    <SheetCodeLoader
+      codes={codes}
+      onLoaded={(v) => {
+        setTestSet(v.testSet);
+        setSheetCode(v.code);
+        setMarks(EMPTY);
+        for (const item of ITEMS) suggest(item.no, v.answers[String(item.no)] ?? "", v.testSet);
+      }}
+    />
     <ActionForm action={saveTestScoreAction} submitLabel="Simpan skor lembar">
       {(state) => (
         <div className="flex flex-col gap-6">
@@ -98,7 +110,14 @@ export function TestScoreForm() {
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="sheetCode">Kode lembar jawaban</Label>
-              <Input id="sheetCode" name="sheetCode" placeholder="mis. A-017" required />
+              <Input
+                id="sheetCode"
+                name="sheetCode"
+                placeholder="mis. A-017"
+                required
+                value={sheetCode}
+                onChange={(e) => setSheetCode(e.target.value)}
+              />
               <FieldError messages={state.fieldErrors?.["sheetCode"]} />
             </div>
             <div className="flex flex-col gap-2">
@@ -218,6 +237,7 @@ export function TestScoreForm() {
         </div>
       )}
     </ActionForm>
+    </div>
   );
 }
 

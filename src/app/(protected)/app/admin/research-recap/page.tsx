@@ -1,0 +1,159 @@
+/** @format */
+
+import type { Metadata } from "next";
+
+import { PageContainer } from "@/components/layout/page-container";
+import { PageHeader } from "@/components/layout/page-header";
+import { EmptyState } from "@/components/shared/states/empty-state";
+import { buttonVariants } from "@/components/ui/button";
+import { OpenTestSetForm } from "@/features/research/components/respondent-form";
+import { requireAdminAccess } from "@/lib/supabase/auth";
+import { getResearchRecap } from "@/server/repositories/research-recap";
+
+export const metadata: Metadata = { title: "Rekap instrumen" };
+export const dynamic = "force-dynamic";
+
+const TH = "px-3 py-2 text-left font-medium";
+const TD = "px-3 py-2 align-top";
+
+function fmt(n: number | null | undefined, d = 1) {
+  return n === null || n === undefined ? "—" : n.toFixed(d).replace(".", ",");
+}
+
+export default async function ResearchRecapPage() {
+  await requireAdminAccess();
+  const recap = await getResearchRecap();
+
+  return (
+    <PageContainer>
+      <PageHeader
+        eyebrow="Penelitian"
+        title="Rekap instrumen dan identitas pengisi"
+        description="Gabungan hasil Instrumen 1 (tes mahasiswa) dan Instrumen 3 (validasi ahli) beserta identitas pengisinya. Hanya admin yang dapat melihat halaman ini; penilai tetap hanya melihat kode lembar."
+        actions={
+          <a href="/api/research/recap" className={buttonVariants({ variant: "outline" })}>
+            Unduh CSV
+          </a>
+        }
+      />
+
+      <div className="flex flex-col gap-12">
+        <section aria-labelledby="buka-tes" className="flex flex-col gap-3">
+          <h2 id="buka-tes" className="font-heading text-h4 font-semibold">
+            Pelaksanaan tes mahasiswa
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Mahasiswa mengerjakan di menu “Tes berpikir kritis”. Saat ini:{" "}
+            {recap.openSet ? `Perangkat ${recap.openSet} dibuka.` : "ditutup."}
+          </p>
+          <OpenTestSetForm openSet={recap.openSet} />
+        </section>
+
+        <section aria-labelledby="rekap-mahasiswa" className="flex flex-col gap-3">
+          <h2 id="rekap-mahasiswa" className="font-heading text-h4 font-semibold">
+            Instrumen 1 · per mahasiswa ({recap.students.length})
+          </h2>
+          {recap.students.length === 0 ? (
+            <EmptyState description="Belum ada mahasiswa yang mengerjakan tes di aplikasi." />
+          ) : (
+            <div className="overflow-x-auto border-y border-border">
+              <table className="w-full text-sm">
+                <thead className="text-muted-foreground">
+                  <tr className="border-b border-border">
+                    <th className={TH}>Mahasiswa</th>
+                    <th className={TH}>Kelas · kelompok</th>
+                    <th className={TH}>Perangkat · kode</th>
+                    <th className={TH}>Dikumpulkan</th>
+                    <th className={TH}>Penilai 1</th>
+                    <th className={TH}>Penilai 2</th>
+                    <th className={TH}>Nilai (0–100)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recap.students.map((s) => (
+                    <tr key={`${s.testSet}-${s.sheetCode}`} className="border-b border-border last:border-b-0">
+                      <td className={TD}>
+                        {s.studentName}
+                        <span className="block font-mono text-xs text-muted-foreground">{s.identifier}</span>
+                      </td>
+                      <td className={TD}>
+                        {s.className}
+                        <span className="block text-xs text-muted-foreground">{s.group}</span>
+                      </td>
+                      <td className={TD}>
+                        {s.testSet} <span className="font-mono text-xs">{s.sheetCode}</span>
+                      </td>
+                      <td className={`${TD} text-xs`}>
+                        {s.submittedAt ? new Date(s.submittedAt).toLocaleString("id-ID") : "Belum"}
+                      </td>
+                      {[s.rater1, s.rater2].map((r, i) => (
+                        <td key={i} className={TD}>
+                          {r ? (
+                            <>
+                              <span className="tabular-nums">{r.score}/48</span>
+                              <span className="block text-xs text-muted-foreground">
+                                {r.rater}
+                                {r.account ? ` · ${r.account}` : ""}
+                              </span>
+                            </>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                      ))}
+                      <td className={`${TD} font-semibold tabular-nums`}>{fmt(s.finalGrade)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section aria-labelledby="rekap-validator" className="flex flex-col gap-3">
+          <h2 id="rekap-validator" className="font-heading text-h4 font-semibold">
+            Instrumen 3 · per validator ({recap.validators.length})
+          </h2>
+          {recap.validators.length === 0 ? (
+            <EmptyState description="Belum ada lembar validasi ahli yang diisi." />
+          ) : (
+            <div className="overflow-x-auto border-y border-border">
+              <table className="w-full text-sm">
+                <thead className="text-muted-foreground">
+                  <tr className="border-b border-border">
+                    <th className={TH}>Validator</th>
+                    <th className={TH}>Jabatan · instansi</th>
+                    <th className={TH}>Lembar</th>
+                    <th className={TH}>Tanggal</th>
+                    <th className={TH}>Rerata (1–4)</th>
+                    <th className={TH}>Kesimpulan</th>
+                    <th className={TH}>Diisi oleh akun</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recap.validators.map((v, i) => (
+                    <tr key={i} className="border-b border-border last:border-b-0">
+                      <td className={TD}>{v.validatorName}</td>
+                      <td className={TD}>
+                        {v.position}
+                        <span className="block text-xs text-muted-foreground">{v.institution}</span>
+                      </td>
+                      <td className={TD}>{v.sheet}</td>
+                      <td className={`${TD} text-xs`}>{v.validatedOn}</td>
+                      <td className={`${TD} tabular-nums`}>{fmt(v.mean, 2)}</td>
+                      <td className={TD}>
+                        {v.conclusion}
+                        {v.suggestions ? <span className="block text-xs text-muted-foreground">{v.suggestions}</span> : null}
+                      </td>
+                      <td className={`${TD} text-xs`}>{v.enteredBy}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+    </PageContainer>
+  );
+}

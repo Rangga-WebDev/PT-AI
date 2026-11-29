@@ -1603,6 +1603,60 @@ export type Database = {
           },
         ];
       };
+      ct_respondents: {
+        Row: {
+          answers: Json;
+          class_id: string | null;
+          created_at: string;
+          created_by: string;
+          id: string;
+          organization_id: string;
+          sheet_code: string;
+          student_id: string;
+          study_group: string | null;
+          submitted_at: string | null;
+          test_set: string;
+          updated_at: string;
+        };
+        Insert: {
+          answers?: Json;
+          class_id?: string | null;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          organization_id: string;
+          sheet_code: string;
+          student_id: string;
+          study_group?: string | null;
+          submitted_at?: string | null;
+          test_set: string;
+          updated_at?: string;
+        };
+        Update: {
+          answers?: Json;
+          class_id?: string | null;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          organization_id?: string;
+          sheet_code?: string;
+          student_id?: string;
+          study_group?: string | null;
+          submitted_at?: string | null;
+          test_set?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "ct_respondents_student_id_fkey"; columns: ["student_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "ct_respondents_class_id_fkey"; columns: ["class_id"]; isOneToOne: false; referencedRelation: "classes"; referencedColumns: ["id"] },
+        ];
+      };
+      ct_test_status: {
+        Row: { open_set: string | null; organization_id: string; updated_at: string; updated_by: string | null };
+        Insert: { open_set?: string | null; organization_id: string; updated_at?: string; updated_by?: string | null };
+        Update: { open_set?: string | null; organization_id?: string; updated_at?: string; updated_by?: string | null };
+        Relationships: [];
+      };
       ct_test_scores: {
         Row: {
           created_at: string;
@@ -1646,7 +1700,7 @@ export type Database = {
           test_set?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [{ foreignKeyName: "ct_test_scores_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }];
       };
       exams: {
         Row: {
@@ -1907,7 +1961,7 @@ export type Database = {
           validated_on?: string;
           validator_name?: string;
         };
-        Relationships: [];
+        Relationships: [{ foreignKeyName: "expert_validations_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }];
       };
       class_messages: {
         Row: {
@@ -3895,6 +3949,13 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      ct_start: { Args: { p_class_id: string }; Returns: { answers: Json; class_id: string | null; created_at: string; created_by: string; id: string; organization_id: string; sheet_code: string; student_id: string; study_group: string | null; submitted_at: string | null; test_set: string; updated_at: string } };
+      ct_save: { Args: { p_id: string; p_answers: Json; p_submit: boolean }; Returns: { answers: Json; class_id: string | null; created_at: string; created_by: string; id: string; organization_id: string; sheet_code: string; student_id: string; study_group: string | null; submitted_at: string | null; test_set: string; updated_at: string } };
+      ct_sheet_answers: {
+        Args: { p_code: string };
+        Returns: { sheet_code: string; test_set: string; study_group: string | null; answers: Json; submitted_at: string }[];
+      };
+      ct_sheet_codes: { Args: never; Returns: { sheet_code: string; test_set: string; submitted_at: string }[] };
       exam_start: { Args: { p_exam_id: string }; Returns: Json };
       exam_save: { Args: { p_attempt_id: string; p_answers: Json }; Returns: Json };
       exam_violation: { Args: { p_attempt_id: string; p_kind: string }; Returns: Json };

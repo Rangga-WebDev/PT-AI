@@ -52,11 +52,18 @@ export async function saveTestScoreAction(
     }
 
     const supabase = await createClient();
+    // Lembar dari aplikasi: kelompok diambil dari data responden agar penilai tetap buta kelompok.
+    const { data: inApp } = await supabase.rpc("ct_sheet_answers", { p_code: parsed.data.sheetCode });
+    const fromApp = inApp?.[0];
+    if (fromApp && fromApp.test_set !== parsed.data.testSet) {
+      return { error: `Kode ${parsed.data.sheetCode} adalah lembar Perangkat ${fromApp.test_set}.` };
+    }
+    const group = (fromApp?.study_group as typeof parsed.data.group | null) ?? parsed.data.group;
     const { error } = await supabase.from("ct_test_scores").upsert(
       {
         organization_id: admin.organizationId,
         test_set: parsed.data.testSet,
-        study_group: parsed.data.group,
+        study_group: group,
         sheet_code: parsed.data.sheetCode,
         rater_no: parsed.data.raterNo,
         rater_name: parsed.data.raterName,

@@ -95,6 +95,11 @@ export const STUDENT_NAV: NavSection[] = [
         onMobileBar: true,
       },
       {
+        label: "Tes berpikir kritis",
+        href: "/app/student/critical-thinking-test",
+        icon: "review",
+      },
+      {
         label: "Panduan",
         href: "/app/student/guide",
         icon: "guide",
@@ -247,6 +252,11 @@ export const ADMIN_NAV: NavSection[] = [
       {
         label: "Tes berpikir kritis",
         href: "/app/admin/critical-thinking-test",
+        icon: "analytics",
+      },
+      {
+        label: "Rekap instrumen",
+        href: "/app/admin/research-recap",
         icon: "analytics",
       },
     ],
