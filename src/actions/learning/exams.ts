@@ -19,6 +19,7 @@ import { requireLecturerOfClass, requireRoleOrThrow } from "@/lib/supabase/auth"
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/types";
 import { EXAM_QUESTION_MESSAGE, generateExamQuestions } from "@/server/ai/exam-questions";
+import { autoGradeExam } from "@/server/exams/auto-grade";
 import { recordDeletedAgentQuestion } from "@/server/exams/self-agent";
 
 const lecturerBase = (classId: string) => `/app/lecturer/classes/${classId}/exams`;
@@ -384,7 +385,12 @@ export async function gradeEssayAction(_prev: FormState, formData: FormData): Pr
     }
     const { error } = await supabase
       .from("exam_attempts")
-      .update({ essay_scores: scores as unknown as Json, updated_at: new Date().toISOString() })
+      .update({
+        essay_scores: scores as unknown as Json,
+        graded_by: "dosen",
+        graded_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", attemptId)
       .eq("exam_id", exam.id);
     if (error) return fail(error);
@@ -458,5 +464,22 @@ export async function reportViolation(attemptId: string, kind: string): Promise<
 export async function submitExam(attemptId: string, answers: Record<string, string>): Promise<ExamCallResult> {
   const parsed = answersSchema.safeParse(answers);
   if (!parsed.success) return { ok: false, error: "Jawaban tidak valid." };
-  return callExamRpc("exam_submit", { p_attempt_id: attemptId, p_answers: parsed.data });
+  const result = await callExamRpc("exam_submit", { p_attempt_id: attemptId, p_answers: parsed.data });
+  if (result.ok && result.state.submittedAt) await gradeOwnAttempt(attemptId);
+  return result;
+}
+
+/** Agen pemeriksa menilai lembar milik mahasiswa yang sedang masuk segera setelah dikumpulkan. */
+export async function gradeOwnAttempt(attemptId: string): Promise<void> {
+  const user = await requireRoleOrThrow("student");
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("exam_attempts")
+    .select("exam_id, submitted_at")
+    .eq("id", attemptId)
+    .eq("student_id", user.id)
+    .maybeSingle();
+  if (!data?.submitted_at) return;
+  await autoGradeExam(data.exam_id, user.id, attemptId);
+  revalidatePath("/app/student", "layout");
 }

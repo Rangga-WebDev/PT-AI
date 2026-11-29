@@ -16,6 +16,7 @@ import { ExamSettingsForm, LocalDateTime } from "@/features/exams/components/exa
 import { lecturerClassNav } from "@/lib/classes/navigation";
 import { examPhase, PHASE_LABEL, QUESTION_KIND_LABEL, suggestDuration, VIOLATION_LABEL, type ViolationKind } from "@/lib/exams/exams";
 import { requireLecturerOfClass } from "@/lib/supabase/auth";
+import { autoGradeExam } from "@/server/exams/auto-grade";
 import { getClassDetail } from "@/server/repositories/classes";
 import {
   countViolationsByKind,
@@ -35,7 +36,9 @@ export default async function LecturerExamDetailPage({
   params,
 }: PageProps<"/app/lecturer/classes/[classId]/exams/[examId]">) {
   const { classId, examId } = await params;
-  await requireLecturerOfClass(classId);
+  const user = await requireLecturerOfClass(classId);
+  // Agen pemeriksa menilai lembar terkumpul yang belum dinilai (mis. dikumpulkan otomatis karena waktu habis).
+  await autoGradeExam(examId, user.id);
   const [classItem, exam] = await Promise.all([getClassDetail(classId), getExam(examId)]);
   if (!classItem || !exam || exam.classId !== classId) notFound();
 
@@ -154,6 +157,7 @@ export default async function LecturerExamDetailPage({
                               <summary className="cursor-pointer">
                                 <span className="font-mono">{essayTotal}</span>
                                 {essayDone ? "" : " · belum dinilai lengkap"}
+                                {a.gradedBy === "agen" ? " · dinilai agen" : a.gradedBy === "dosen" ? " · dinilai dosen" : ""}
                               </summary>
                               <div className="mt-3 w-[36rem] max-w-full">
                                 <EssayGradeForm
@@ -167,6 +171,7 @@ export default async function LecturerExamDetailPage({
                                     points: q.points,
                                     answer: a.answers[q.id] ?? "",
                                     score: a.essayScores[q.id] ?? null,
+                                    feedback: a.essayFeedback[q.id] ?? "",
                                   }))}
                                 />
                               </div>

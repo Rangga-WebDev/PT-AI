@@ -47,6 +47,8 @@ export interface ExamAttemptRow {
   answers: Answers;
   objectiveScore: number | null;
   essayScores: Record<string, number>;
+  essayFeedback: Record<string, string>;
+  gradedBy: "agen" | "dosen" | null;
 }
 
 const EXAM_COLUMNS =
@@ -162,6 +164,8 @@ type AttemptDbRow = {
   answers: unknown;
   objective_score: number | null;
   essay_scores: unknown;
+  essay_feedback?: unknown;
+  graded_by?: string | null;
   profiles?: { full_name: string; identifier: string } | null;
 };
 
@@ -179,6 +183,8 @@ function toAttempt(row: AttemptDbRow): ExamAttemptRow {
     answers: (row.answers ?? {}) as Answers,
     objectiveScore: row.objective_score === null ? null : Number(row.objective_score),
     essayScores: (row.essay_scores ?? {}) as Record<string, number>,
+    essayFeedback: (row.essay_feedback ?? {}) as Record<string, string>,
+    gradedBy: (row.graded_by ?? null) as ExamAttemptRow["gradedBy"],
   };
 }
 
@@ -188,7 +194,7 @@ export async function listExamAttempts(examId: string): Promise<ExamAttemptRow[]
     await supabase
       .from("exam_attempts")
       .select(
-        "id, student_id, started_at, deadline_at, submitted_at, auto_submitted, violations, answers, objective_score, essay_scores, profiles!exam_attempts_student_id_fkey(full_name, identifier)",
+        "id, student_id, started_at, deadline_at, submitted_at, auto_submitted, violations, answers, objective_score, essay_scores, essay_feedback, graded_by, profiles!exam_attempts_student_id_fkey(full_name, identifier)",
       )
       .eq("exam_id", examId)
       .order("started_at"),
@@ -202,7 +208,7 @@ export async function getOwnAttempt(examId: string, studentId: string): Promise<
   const { data } = await supabase
     .from("exam_attempts")
     .select(
-      "id, student_id, started_at, deadline_at, submitted_at, auto_submitted, violations, answers, objective_score, essay_scores",
+      "id, student_id, started_at, deadline_at, submitted_at, auto_submitted, violations, answers, objective_score, essay_scores, essay_feedback, graded_by",
     )
     .eq("exam_id", examId)
     .eq("student_id", studentId)
@@ -217,7 +223,7 @@ export async function listOwnAttempts(studentId: string, examIds: string[]): Pro
     await supabase
       .from("exam_attempts")
       .select(
-        "id, exam_id, student_id, started_at, deadline_at, submitted_at, auto_submitted, violations, answers, objective_score, essay_scores",
+        "id, exam_id, student_id, started_at, deadline_at, submitted_at, auto_submitted, violations, answers, objective_score, essay_scores, essay_feedback, graded_by",
       )
       .eq("student_id", studentId)
       .in("exam_id", examIds),
@@ -270,4 +276,18 @@ export async function listExtractedMaterials(
         ? { id: r.id, title: r.title, readable: true }
         : { id: r.id, title: r.title, readable: true, reason: UNREADABLE_REASON[r.extraction_status] ?? "akan dibaca otomatis" },
     );
+}
+
+/** Total bobot soal per sesi (hanya terbaca mahasiswa yang sudah memulai sesi). */
+export async function examMaxScores(examIds: string[]): Promise<Map<string, number>> {
+  if (examIds.length === 0) return new Map();
+  const supabase = await createClient();
+  const { data } = await supabase.from("exam_questions").select("exam_id, points").in("exam_id", examIds);
+  const out = new Map<string, number>();
+  for (const q of data ?? []) out.set(q.exam_id, (out.get(q.exam_id) ?? 0) + Number(q.points));
+  return out;
+}
+
+export function attemptTotal(a: Pick<ExamAttemptRow, "objectiveScore" | "essayScores">): number {
+  return (a.objectiveScore ?? 0) + Object.values(a.essayScores).reduce((n, v) => n + Number(v || 0), 0);
 }

@@ -1792,6 +1792,9 @@ export type Database = {
           auto_submitted: boolean;
           deadline_at: string;
           essay_scores: Json;
+          essay_feedback: Json;
+          graded_by: string | null;
+          graded_at: string | null;
           exam_id: string;
           id: string;
           objective_score: number | null;
@@ -1806,6 +1809,9 @@ export type Database = {
           auto_submitted?: boolean;
           deadline_at: string;
           essay_scores?: Json;
+          essay_feedback?: Json;
+          graded_by?: string | null;
+          graded_at?: string | null;
           exam_id: string;
           id?: string;
           objective_score?: number | null;
@@ -1820,6 +1826,9 @@ export type Database = {
           auto_submitted?: boolean;
           deadline_at?: string;
           essay_scores?: Json;
+          essay_feedback?: Json;
+          graded_by?: string | null;
+          graded_at?: string | null;
           exam_id?: string;
           id?: string;
           objective_score?: number | null;

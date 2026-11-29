@@ -10,7 +10,7 @@ import { studentClassNav } from "@/lib/classes/navigation";
 import { examPhase, PHASE_LABEL } from "@/lib/exams/exams";
 import { requireClassAccess } from "@/lib/supabase/auth";
 import { getClassDetail } from "@/server/repositories/classes";
-import { listClassExams, listOwnAttempts } from "@/server/repositories/exams";
+import { attemptTotal, examMaxScores, listClassExams, listOwnAttempts } from "@/server/repositories/exams";
 
 export default async function StudentExamsPage({ params }: PageProps<"/app/student/classes/[classId]/exams">) {
   const { classId } = await params;
@@ -21,6 +21,7 @@ export default async function StudentExamsPage({ params }: PageProps<"/app/stude
     user.id,
     exams.map((e) => e.id),
   );
+  const maxScores = await examMaxScores([...attempts.keys()]);
   const base = `/app/student/classes/${classId}/exams`;
 
   return (
@@ -35,8 +36,11 @@ export default async function StudentExamsPage({ params }: PageProps<"/app/stude
           <ul className="flex flex-col">
             {exams.map((e) => {
               const a = attempts.get(e.id);
+              const max = maxScores.get(e.id) ?? 0;
               const status = a?.submittedAt
-                ? "Sudah dikumpulkan"
+                ? a.gradedBy
+                  ? `Nilai ${Number(attemptTotal(a).toFixed(1))} / ${max}`
+                  : "Sudah dikumpulkan"
                 : a
                   ? "Sedang dikerjakan"
                   : PHASE_LABEL[examPhase(e)];

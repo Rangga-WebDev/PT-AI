@@ -175,7 +175,7 @@ export function EssayGradeForm({
 }: {
   examId: string;
   attemptId: string;
-  essays: { id: string; position: number; prompt: string; guidance: string; points: number; answer: string; score: number | null }[];
+  essays: { id: string; position: number; prompt: string; guidance: string; points: number; answer: string; score: number | null; feedback?: string }[];
 }) {
   return (
     <ActionForm action={gradeEssayAction} submitLabel="Simpan skor uraian" submitVariant="outline">
@@ -192,6 +192,7 @@ export function EssayGradeForm({
                 {e.answer || <span className="text-muted-foreground">Tidak dijawab.</span>}
               </p>
               {e.guidance ? <p className="text-xs text-muted-foreground">Pedoman: {e.guidance}</p> : null}
+              {e.feedback ? <p className="text-xs">Catatan agen pemeriksa: {e.feedback}</p> : null}
               <div className="flex items-center gap-2">
                 <Label htmlFor={`score_${attemptId}_${e.id}`}>Skor (0–{e.points})</Label>
                 <Input
