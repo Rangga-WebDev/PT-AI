@@ -23,6 +23,7 @@ export function lecturerClassNav(classId: string): ClassNavItem[] {
     { label: "Tugas & ujian", href: `${base}/exams`, available: true },
     { label: "Diskusi", href: `${base}/discussion`, available: true },
     { label: "Mahasiswa", href: `${base}/students`, available: true },
+    { label: "Nilai", href: `${base}/grades`, available: true },
     { label: "Review", href: "/app/lecturer/review", available: true },
     { label: "Progres", href: `${base}/analytics`, available: true },
   ];
