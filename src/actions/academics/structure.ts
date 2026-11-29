@@ -2,6 +2,7 @@
 
 "use server";
 
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
 import { toActionError } from "@/lib/errors";
@@ -307,6 +308,35 @@ export async function enrollStudentAction(
 
     revalidatePath(`/app/admin/classes/${parsed.data.classId}`);
     return { ok: true, message: "Mahasiswa berhasil didaftarkan." };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+const researchGroupSchema = z.object({
+  classId: z.string().uuid(),
+  researchGroup: z.enum(["experiment", "control", "limited_trial", "none"]),
+});
+
+/** Kelompok penelitian kelas: eksperimen, kontrol, atau uji coba terbatas. */
+export async function updateClassResearchGroupAction(
+  _prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  try {
+    await requireAdminAccess();
+    const parsed = researchGroupSchema.safeParse({
+      classId: formData.get("classId"),
+      researchGroup: formData.get("researchGroup"),
+    });
+    if (!parsed.success) return { error: "Pilih kelompok penelitian." };
+    const supabase = await createClient();
+    const value = parsed.data.researchGroup === "none" ? null : parsed.data.researchGroup;
+    const { error } = await supabase.from("classes").update({ research_group: value }).eq("id", parsed.data.classId);
+    if (error) return fail(error);
+    revalidatePath(`/app/admin/classes/${parsed.data.classId}`);
+    revalidatePath("/app/admin/classes");
+    return { ok: true, message: "Kelompok penelitian kelas disimpan." };
   } catch (error) {
     return fail(error);
   }

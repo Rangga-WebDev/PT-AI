@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/shared/states/empty-state";
 import { ClassShell } from "@/features/classes/components/class-shell";
 import { studentClassNav } from "@/lib/classes/navigation";
 import { requireClassAccess } from "@/lib/supabase/auth";
-import { getClassDetail } from "@/server/repositories/classes";
+import { getClassDetail, getClassResearchGroup } from "@/server/repositories/classes";
 import { listStudentUnits } from "@/server/repositories/content";
 
 export default async function StudentClassPtaiPage({
@@ -18,12 +18,27 @@ export default async function StudentClassPtaiPage({
 
   await requireClassAccess(classId);
 
-  const [classItem, units] = await Promise.all([
+  const [classItem, units, researchGroup] = await Promise.all([
     getClassDetail(classId),
     listStudentUnits(classId),
+    getClassResearchGroup(classId),
   ]);
 
   if (!classItem) notFound();
+
+  if (researchGroup === "control") {
+    return (
+      <ClassShell classItem={classItem} items={studentClassNav(classId)} overviewHref={`/app/student/classes/${classId}`}>
+        <div className="flex max-w-prose flex-col gap-2">
+          <h2 className="font-heading text-h3 font-semibold text-foreground">Kelas kontrol</h2>
+          <p className="text-sm text-muted-foreground">
+            Kelas ini mengikuti pembelajaran konvensional sehingga unit PINTARA dan bantuan AI tidak dibuka. Anda tetap
+            mengerjakan Tes berpikir kritis (pratest dan pascates) melalui menu Tes berpikir kritis.
+          </p>
+        </div>
+      </ClassShell>
+    );
+  }
 
   return (
     <ClassShell

@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ActionForm } from "@/features/administration/components/action-form";
 
-export function OpenTestSetForm({ openSet }: { openSet: "A" | "B" | null }) {
+export function OpenTestSetForm({ openSet }: { openSet: "A" | "B" | "AB" | null }) {
   return (
     <ActionForm action={setOpenTestSetAction} submitLabel="Simpan status tes">
       {() => (
@@ -25,6 +25,7 @@ export function OpenTestSetForm({ openSet }: { openSet: "A" | "B" | null }) {
             <option value="">Ditutup</option>
             <option value="A">Perangkat A — Pratest</option>
             <option value="B">Perangkat B — Pascates</option>
+            <option value="AB">Uji coba terbatas — Perangkat A dan B (urutan dipertukarkan separuh peserta)</option>
           </select>
         </div>
       )}

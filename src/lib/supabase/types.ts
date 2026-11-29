@@ -1548,6 +1548,7 @@ export type Database = {
           id: string;
           join_code: string;
           name: string;
+          research_group: "experiment" | "control" | "replication" | "limited_trial" | null;
           status: Database["public"]["Enums"]["publication_status"];
           updated_at: string;
         };
@@ -1576,6 +1577,7 @@ export type Database = {
           id?: string;
           join_code?: string;
           name?: string;
+          research_group?: "experiment" | "control" | "replication" | "limited_trial" | null;
           status?: Database["public"]["Enums"]["publication_status"];
           updated_at?: string;
         };

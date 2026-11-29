@@ -196,3 +196,10 @@ export async function listClassMembers(classId: string): Promise<{
     })),
   };
 }
+
+/** Kelompok penelitian kelas (eksperimen, kontrol, uji coba terbatas) atau null. */
+export async function getClassResearchGroup(classId: string): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("classes").select("research_group").eq("id", classId).maybeSingle();
+  return (data?.research_group as string | null | undefined) ?? null;
+}

@@ -75,7 +75,7 @@ describe("prioritas navigasi", () => {
       [ADMIN_NAV, "/app/admin/preliminary-study"],
     ] as const) {
       const research = sections.find(
-        (section) => section.title === "Penelitian",
+        (section) => section.title === "Penelitian" || section.title === "Instrumen dosen & validator",
       );
       expect(research?.items[0]?.href).toBe(href);
       expect(mobileBarItems(sections).map((item) => item.href)).not.toContain(

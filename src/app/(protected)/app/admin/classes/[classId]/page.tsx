@@ -8,11 +8,13 @@ import { EmptyState } from "@/components/shared/states/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
   AssignLecturerForm,
+  ClassResearchGroupForm,
   ClassStatusActions,
   EnrollStudentForm,
 } from "@/features/administration/components/class-management";
 import {
   getClassDetail,
+  getClassResearchGroup,
   listClassMembers,
 } from "@/server/repositories/classes";
 import { listProfilesByRole } from "@/server/repositories/profiles";
@@ -33,10 +35,11 @@ export default async function AdminClassDetailPage({
     notFound();
   }
 
-  const [members, lecturers, students] = await Promise.all([
+  const [members, lecturers, students, researchGroup] = await Promise.all([
     listClassMembers(classId),
     listProfilesByRole("lecturer"),
     listProfilesByRole("student"),
+    getClassResearchGroup(classId),
   ]);
 
   const assignedLecturerIds = new Set(
@@ -80,6 +83,17 @@ export default async function AdminClassDetailPage({
             Mahasiswa hanya melihat kelas yang sudah diterbitkan.
           </p>
           <ClassStatusActions classId={classId} status={classItem.status} />
+        </section>
+
+        <section aria-labelledby="kelompok-kelas" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
+          <h2 id="kelompok-kelas" className="font-heading text-h4 font-semibold">
+            Kelompok penelitian
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Menentukan kelompok yang tercatat pada lembar tes mahasiswa kelas ini. Kelas kontrol tidak membuka PINTARA;
+            mahasiswanya tetap mengerjakan pratest dan pascates.
+          </p>
+          <ClassResearchGroupForm classId={classId} value={researchGroup} />
         </section>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

@@ -72,7 +72,7 @@ export async function setOpenTestSetAction(_prev: FormState, formData: FormData)
   try {
     const admin = await requireRoleOrThrow("admin");
     const raw = String(formData.get("openSet") ?? "");
-    const openSet = raw === "A" || raw === "B" ? raw : null;
+    const openSet = raw === "A" || raw === "B" || raw === "AB" ? raw : null;
     const supabase = await createClient();
     const { error } = await supabase.from("ct_test_status").upsert({
       organization_id: admin.organizationId,
@@ -86,7 +86,7 @@ export async function setOpenTestSetAction(_prev: FormState, formData: FormData)
     }
     revalidatePath("/app/admin/research-recap");
     revalidatePath(STUDENT_PATH);
-    return { ok: true, message: openSet ? `Perangkat ${openSet} dibuka untuk mahasiswa.` : "Tes ditutup untuk mahasiswa." };
+    return { ok: true, message: openSet === "AB" ? "Uji coba terbatas dibuka: mahasiswa mengerjakan Perangkat A dan B." : openSet ? `Perangkat ${openSet} dibuka untuk mahasiswa.` : "Tes ditutup untuk mahasiswa." };
   } catch (error) {
     const result = toActionError(error);
     return result.ok ? {} : { error: result.error };

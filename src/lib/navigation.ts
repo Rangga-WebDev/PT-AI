@@ -95,11 +95,6 @@ export const STUDENT_NAV: NavSection[] = [
         onMobileBar: true,
       },
       {
-        label: "Tes berpikir kritis",
-        href: "/app/student/critical-thinking-test",
-        icon: "review",
-      },
-      {
         label: "Panduan",
         href: "/app/student/guide",
         icon: "guide",
@@ -108,8 +103,13 @@ export const STUDENT_NAV: NavSection[] = [
     ],
   },
   {
-    title: "Akun",
+    title: "Instrumen mahasiswa",
     items: [
+      {
+        label: "Tes berpikir kritis",
+        href: "/app/student/critical-thinking-test",
+        icon: "review",
+      },
       {
         label: "Persetujuan penelitian",
         href: "/app/student/consent",
@@ -162,7 +162,7 @@ export const LECTURER_NAV: NavSection[] = [
     ],
   },
   {
-    title: "Penelitian",
+    title: "Instrumen dosen & validator",
     items: [
       {
         label: "Studi pendahuluan",
@@ -170,12 +170,12 @@ export const LECTURER_NAV: NavSection[] = [
         icon: "analytics",
       },
       {
-        label: "Validasi ahli",
+        label: "Validasi ahli (Instrumen 3)",
         href: "/app/lecturer/expert-validation",
         icon: "review",
       },
       {
-        label: "Penyekoran tes",
+        label: "Penyekoran tes (Instrumen 1)",
         href: "/app/lecturer/critical-thinking-test",
         icon: "analytics",
       },

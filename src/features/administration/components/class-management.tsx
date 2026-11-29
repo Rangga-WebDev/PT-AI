@@ -5,6 +5,7 @@
 import {
   assignLecturerAction,
   enrollStudentAction,
+  updateClassResearchGroupAction,
   updateClassStatusAction,
 } from "@/actions/academics/structure";
 import {
@@ -125,5 +126,39 @@ export function ClassStatusActions({
         />
       ) : null}
     </div>
+  );
+}
+
+export const RESEARCH_GROUP_LABEL: Record<string, string> = {
+  experiment: "Eksperimen: belajar dengan PINTARA dan agen AI",
+  control: "Kontrol: pembelajaran konvensional, tanpa PINTARA",
+  limited_trial: "Uji coba terbatas: uji keterbacaan dan uji coba instrumen",
+  none: "Belum ditetapkan",
+};
+
+export function ClassResearchGroupForm({ classId, value }: { classId: string; value: string | null }) {
+  return (
+    <ActionForm action={updateClassResearchGroupAction} submitLabel="Simpan kelompok">
+      {() => (
+        <div className="flex max-w-md flex-col gap-2">
+          <input type="hidden" name="classId" value={classId} />
+          <label htmlFor="researchGroup" className="text-sm font-medium">
+            Kelompok penelitian
+          </label>
+          <select
+            id="researchGroup"
+            name="researchGroup"
+            defaultValue={value ?? "none"}
+            className="h-9 rounded-lg border border-input bg-transparent px-2.5 text-sm"
+          >
+            {["experiment", "control", "limited_trial", "none"].map((k) => (
+              <option key={k} value={k}>
+                {RESEARCH_GROUP_LABEL[k]}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+    </ActionForm>
   );
 }

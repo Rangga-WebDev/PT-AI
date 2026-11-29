@@ -19,7 +19,18 @@ export const dynamic = "force-dynamic";
 export default async function StudentCtTestPage() {
   const user = await requireStudentAccess();
   const [{ openSet, sheets }, classes] = await Promise.all([getOwnCtSheets(user.id), listClassesForStudent(user.id)]);
-  const current = openSet ? sheets.find((s) => s.testSet === openSet) : undefined;
+  // Uji coba terbatas (AB): kedua perangkat dikerjakan berurutan; urutan diatur server.
+  const inScope = openSet === "AB" ? sheets : sheets.filter((s) => s.testSet === openSet);
+  const current = inScope.find((s) => !s.submittedAt);
+  const finished = openSet === "AB" ? inScope.filter((s) => s.submittedAt).length >= 2 : inScope.some((s) => s.submittedAt);
+  const startLabel =
+    openSet === "AB"
+      ? inScope.length === 0
+        ? "Mulai uji coba terbatas (lembar pertama)"
+        : "Lanjut ke lembar kedua"
+      : openSet
+        ? `Mulai ${TEST_SETS[openSet].label}`
+        : "";
 
   return (
     <PageContainer>
@@ -37,10 +48,10 @@ export default async function StudentCtTestPage() {
 
         {!openSet ? (
           <p className="border-y border-border py-6 text-sm">Tes belum dibuka. Tunggu arahan dosen atau peneliti.</p>
-        ) : current?.submittedAt ? null : current ? (
+        ) : finished ? null : current ? (
           <CtTestRunner id={current.id} sheetCode={current.sheetCode} testSet={current.testSet} initialAnswers={current.answers} />
         ) : (
-          <ActionForm action={startCtTestAction} submitLabel={`Mulai ${TEST_SETS[openSet].label}`}>
+          <ActionForm action={startCtTestAction} submitLabel={startLabel}>
             {() => (
               <div className="flex max-w-md flex-col gap-2">
                 <Label htmlFor="classId">Kelas Anda</Label>

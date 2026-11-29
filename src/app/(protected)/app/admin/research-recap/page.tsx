@@ -44,7 +44,7 @@ export default async function ResearchRecapPage() {
           </h2>
           <p className="text-sm text-muted-foreground">
             Mahasiswa mengerjakan di menu “Tes berpikir kritis”. Saat ini:{" "}
-            {recap.openSet ? `Perangkat ${recap.openSet} dibuka.` : "ditutup."}
+            {recap.openSet === "AB" ? "uji coba terbatas (Perangkat A dan B) dibuka." : recap.openSet ? `Perangkat ${recap.openSet} dibuka.` : "ditutup."}
           </p>
           <OpenTestSetForm openSet={recap.openSet} />
         </section>

@@ -38,7 +38,7 @@ export interface ValidatorRecap {
  * kode lembar (yang buta bagi penilai) dengan data mahasiswa.
  */
 export async function getResearchRecap(): Promise<{
-  openSet: "A" | "B" | null;
+  openSet: "A" | "B" | "AB" | null;
   students: StudentTestRecap[];
   validators: ValidatorRecap[];
 }> {
@@ -109,7 +109,7 @@ export async function getResearchRecap(): Promise<{
     };
   });
 
-  return { openSet: (status?.open_set as "A" | "B" | null) ?? null, students, validators };
+  return { openSet: (status?.open_set as "A" | "B" | "AB" | null) ?? null, students, validators };
 }
 
 /** Lembar milik mahasiswa yang sedang masuk (identitasnya sendiri). */
@@ -124,7 +124,7 @@ export async function getOwnCtSheets(studentId: string) {
       .order("created_at"),
   ]);
   return {
-    openSet: (status?.open_set as "A" | "B" | null) ?? null,
+    openSet: (status?.open_set as "A" | "B" | "AB" | null) ?? null,
     sheets: (sheets ?? []).map((s) => ({
       id: s.id,
       sheetCode: s.sheet_code,
