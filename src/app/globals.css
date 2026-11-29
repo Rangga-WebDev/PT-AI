@@ -221,3 +221,21 @@
   max-width: var(--container-reading);
   line-height: 1.7;
 }
+
+/* Video materi (agen video) */
+@keyframes lesson-slide { from { opacity: 0; transform: translateX(6%); } to { opacity: 1; transform: none; } }
+@keyframes lesson-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lesson-zoom { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes lesson-rise { from { opacity: 0; transform: translateY(8%); } to { opacity: 1; transform: none; } }
+@keyframes lesson-talk { 0%, 100% { transform: scaleY(0.4); } 50% { transform: scaleY(1); } }
+@keyframes lesson-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+.lesson-in-slide { animation: lesson-slide 0.6s ease-out both; }
+.lesson-in-fade { animation: lesson-fade 0.7s ease-out both; }
+.lesson-in-zoom { animation: lesson-zoom 0.6s ease-out both; }
+.lesson-in-rise { animation: lesson-rise 0.6s ease-out both; }
+.lesson-line { animation: lesson-fade 0.5s ease-out both; }
+.lesson-talk { transform-box: fill-box; transform-origin: center; animation: lesson-talk 0.25s ease-in-out infinite; }
+.lesson-blink { transform-box: fill-box; transform-origin: center; animation: lesson-blink 4s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .lesson-in-slide, .lesson-in-fade, .lesson-in-zoom, .lesson-in-rise, .lesson-line, .lesson-talk, .lesson-blink { animation: none; }
+}
