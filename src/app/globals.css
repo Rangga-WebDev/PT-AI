@@ -238,3 +238,29 @@
 @media (prefers-reduced-motion: reduce) {
   .lesson-in-slide, .lesson-in-fade, .lesson-in-zoom, .lesson-in-rise, .lesson-line, .lesson-talk, .lesson-blink { animation: none; }
 }
+
+/*
+ * Latar seni PINTARA: motif kawung (batik Nusantara) bergaris tipis di atas
+ * tekstur kertas. Ringan (SVG inline), tidak mengganggu keterbacaan.
+ */
+.pintara-canvas {
+  background-color: var(--background);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%231f6f5c' stroke-opacity='.09' stroke-width='1.2'%3E%3Cellipse cx='36' cy='18' rx='9' ry='15'/%3E%3Cellipse cx='36' cy='54' rx='9' ry='15'/%3E%3Cellipse cx='18' cy='36' rx='15' ry='9'/%3E%3Cellipse cx='54' cy='36' rx='15' ry='9'/%3E%3C/g%3E%3Cg fill='%23c98a0b' fill-opacity='.16'%3E%3Ccircle cx='36' cy='36' r='2.2'/%3E%3Ccircle cx='0' cy='0' r='2.2'/%3E%3Ccircle cx='72' cy='0' r='2.2'/%3E%3Ccircle cx='0' cy='72' r='2.2'/%3E%3Ccircle cx='72' cy='72' r='2.2'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .36 0 0 0 0 .25 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-attachment: fixed;
+}
+
+/* Pita motif di tepi bawah sidebar dan panel login. */
+.pintara-band {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'%3E%3Cpath d='M0 12 Q12 0 24 12 T48 12' fill='none' stroke='%23c98a0b' stroke-opacity='.55' stroke-width='1.4'/%3E%3Cpath d='M0 18 Q12 6 24 18 T48 18' fill='none' stroke='%231f6f5c' stroke-opacity='.35' stroke-width='1.2'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+}
+
+/* Panel seni halaman masuk: hijau akademik dengan motif kawung emas. */
+.pintara-art-panel {
+  background-color: #1f6f5c;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23f2d48a' stroke-opacity='.28' stroke-width='1.1'%3E%3Cellipse cx='36' cy='18' rx='9' ry='15'/%3E%3Cellipse cx='36' cy='54' rx='9' ry='15'/%3E%3Cellipse cx='18' cy='36' rx='15' ry='9'/%3E%3Cellipse cx='54' cy='36' rx='15' ry='9'/%3E%3C/g%3E%3Ccircle cx='36' cy='36' r='2.4' fill='%23f2d48a' fill-opacity='.45'/%3E%3C/svg%3E"),
+    linear-gradient(160deg, #24806a 0%, #1f6f5c 45%, #17513f 100%);
+}

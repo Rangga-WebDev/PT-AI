@@ -154,6 +154,7 @@ export function Sidebar({
         currentPath={currentPath}
         collapsed={collapsed}
       />
+      <div aria-hidden="true" className="pintara-band h-6 shrink-0 max-lg:hidden" />
       <div className="shrink-0 border-t border-sidebar-border p-3 max-lg:hidden">
         <button
           type="button"
