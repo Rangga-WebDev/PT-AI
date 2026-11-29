@@ -1,5 +1,6 @@
 /** @format */
 
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AnalyticsCard } from "@/components/cards/insight-cards";
@@ -25,6 +26,7 @@ import {
   listFidelityRecords,
   summarizeClassEvents,
 } from "@/server/repositories/analytics";
+import { listPendingAssessments } from "@/server/repositories/attempts";
 import { getClassDetail } from "@/server/repositories/classes";
 
 export default async function ClassAnalyticsPage({
@@ -34,16 +36,18 @@ export default async function ClassAnalyticsPage({
 
   await requireLecturerOfClass(classId);
 
-  const [classItem, snapshot, events, fidelity, observations] =
+  const [classItem, snapshot, events, fidelity, observations, pending] =
     await Promise.all([
       getClassDetail(classId),
       getClassMasterySnapshot(classId),
       summarizeClassEvents(classId),
       listFidelityRecords(classId),
       listClassObservations(classId),
+      listPendingAssessments(),
     ]);
 
   if (!classItem) notFound();
+  const pendingHere = pending.filter((p) => p.className === classItem.name).length;
 
   const latestFidelity = new Map<string, boolean>();
   for (const record of fidelity) {
@@ -57,6 +61,17 @@ export default async function ClassAnalyticsPage({
         title="Progres kelas"
         description="Ringkasan proses, bukan penilaian akhir. Angka di sini menggambarkan apa yang dikerjakan mahasiswa, sedangkan mutu penalaran tetap Anda yang menilai."
       />
+
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-3 border-y border-border py-4">
+        <p className="text-sm">
+          {pendingHere > 0
+            ? `${pendingHere} respons mahasiswa menunggu penilaian dan persetujuan Anda.`
+            : "Tidak ada respons yang menunggu penilaian. \"Belum dinilai\" juga mencakup mahasiswa yang belum mengirim respons."}
+        </p>
+        <Link href="/app/lecturer/review" className="text-sm font-medium underline underline-offset-4">
+          Buka antrean review →
+        </Link>
+      </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <AnalyticsCard
