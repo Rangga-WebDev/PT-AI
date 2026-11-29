@@ -317,10 +317,19 @@ describe("teks biasa dan tipe tak didukung", () => {
 
   it("menolak tipe di luar yang didukung", async () => {
     const result = await extractDocumentText(
-      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "application/vnd.ms-excel",
       new Uint8Array([0x50, 0x4b, 0x03, 0x04]),
     );
 
     expect(result).toEqual({ ok: false, failure: "unsupported_type" });
+  });
+
+  it("membaca PowerPoint yang rusak sebagai gagal, bukan tak didukung", async () => {
+    const result = await extractDocumentText(
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      new Uint8Array([0x50, 0x4b, 0x03, 0x04]),
+    );
+
+    expect(result).toEqual({ ok: false, failure: "unreadable_file" });
   });
 });

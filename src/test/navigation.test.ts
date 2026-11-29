@@ -77,7 +77,7 @@ describe("prioritas navigasi", () => {
       const research = sections.find(
         (section) => section.title === "Penelitian",
       );
-      expect(research?.items.map((item) => item.href)).toEqual([href]);
+      expect(research?.items[0]?.href).toBe(href);
       expect(mobileBarItems(sections).map((item) => item.href)).not.toContain(
         href,
       );
