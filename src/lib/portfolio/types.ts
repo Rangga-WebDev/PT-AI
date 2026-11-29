@@ -2,7 +2,7 @@
 
 /**
  * Kontrak portofolio. Seluruh isinya berasal dari artefak yang sudah tercatat
- * PT-AI — tidak ada nilai yang dihitung ulang, tidak ada penilaian baru, dan
+ * PINTARA — tidak ada nilai yang dihitung ulang, tidak ada penilaian baru, dan
  * tidak ada tabel portofolio tersendiri.
  */
 

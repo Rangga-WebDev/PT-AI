@@ -45,11 +45,11 @@ export function MeetingList({
           ) : null}
 
           {module.units.length > 0 ? (
-            // Unit PT-AI hanya disebut jumlahnya. Merincinya di sini akan
-            // menggandakan tab PT-AI dan, pada kelas yang panjang, mengubur
+            // Unit PINTARA hanya disebut jumlahnya. Merincinya di sini akan
+            // menggandakan tab PINTARA dan, pada kelas yang panjang, mengubur
             // pertemuan berikutnya.
             <p className="text-sm text-subtle">
-              {module.units.length} unit PT-AI di dalam pertemuan ini
+              {module.units.length} unit PINTARA di dalam pertemuan ini
             </p>
           ) : null}
 

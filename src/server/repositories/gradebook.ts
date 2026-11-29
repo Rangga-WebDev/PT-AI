@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 export interface GradebookColumn {
   key: string;
   title: string;
-  kind: "Tugas" | "Ujian" | "PT-AI";
+  kind: "Tugas" | "Ujian" | "PINTARA";
   max: number;
 }
 
@@ -20,7 +20,7 @@ export interface GradebookRow {
   average: number | null;
 }
 
-/** Daftar nilai satu kelas: mahasiswa × (tugas/ujian + aktivitas PT-AI). RLS: dosen kelas / admin. */
+/** Daftar nilai satu kelas: mahasiswa × (tugas/ujian + aktivitas PINTARA). RLS: dosen kelas / admin. */
 export async function getClassGradebook(classId: string): Promise<{ columns: GradebookColumn[]; rows: GradebookRow[] }> {
   const supabase = await createClient();
   const [{ data: enrollments }, { data: exams }, { data: activities }] = await Promise.all([
@@ -83,7 +83,7 @@ export async function getClassGradebook(classId: string): Promise<{ columns: Gra
       .map(({ a, stage }) => ({
         key: `a:${a.id}`,
         title: `${stage.learning_units.title} · ${a.title}`,
-        kind: "PT-AI" as const,
+        kind: "PINTARA" as const,
         max: 100,
       })),
   ];

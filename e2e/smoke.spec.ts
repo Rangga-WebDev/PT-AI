@@ -6,9 +6,9 @@ test.describe("Smoke", () => {
   test("halaman beranda tampil dengan judul aplikasi", async ({ page }) => {
     await page.goto("/");
 
-    await expect(page).toHaveTitle(/PT-AI LMS/);
+    await expect(page).toHaveTitle(/PINTARA/);
     await expect(
-      page.getByRole("heading", { name: /PT-AI Learning Management System/i }),
+      page.getByRole("heading", { name: /PINTARA Learning Management System/i }),
     ).toBeVisible();
   });
 

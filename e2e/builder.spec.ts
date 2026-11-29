@@ -10,13 +10,13 @@ async function openBuilder(page: import("@playwright/test").Page) {
     .getByRole("link", { name: /Buka kelas|Lihat kelas/i })
     .first()
     .click();
-  await page.getByRole("link", { name: "PT-AI", exact: true }).click();
+  await page.getByRole("link", { name: "PINTARA", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Perancang PT-AI" }),
+    page.getByRole("heading", { name: "Perancang PINTARA" }),
   ).toBeVisible();
 }
 
-test.describe("Perancang PT-AI dosen", () => {
+test.describe("Perancang PINTARA dosen", () => {
   test("menampilkan struktur pertemuan dan unit kelas", async ({ page }) => {
     await openBuilder(page);
 

@@ -396,7 +396,7 @@ export function DraftReview({
                       className="mt-1 size-4 accent-[var(--color-primary)]"
                     />
                     <span>
-                      Cocok untuk aktivitas PT-AI
+                      Cocok untuk aktivitas PINTARA
                       {meeting.ptaiRationale ? (
                         <span className="block text-xs text-subtle">
                           {meeting.ptaiRationale}

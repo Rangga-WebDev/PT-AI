@@ -1,6 +1,6 @@
 <!-- @format -->
 
-# PROGRESS — PT-AI Learning Management System
+# PROGRESS — PINTARA Learning Management System
 
 Dokumen ini mencatat kemajuan setiap fase. Diperbarui pada akhir setiap fase atau saat terjadi perubahan signifikan.
 
@@ -682,7 +682,7 @@ Tidak ada perintah yang dapat dijalankan pada 4A (tanpa kode). Validasi dilakuka
 
 ### Hasil audit
 
-- Folder `d:\PT-AI` kosong total (0 item termasuk file tersembunyi) — diverifikasi via `Get-ChildItem -Force -Recurse`.
+- Folder `d:\PINTARA` kosong total (0 item termasuk file tersembunyi) — diverifikasi via `Get-ChildItem -Force -Recurse`.
 - Belum ada git repository (`git status` → "not a git repository").
 - Tidak ada `package.json`, tidak ada file environment, tidak ada kode Vite/React lama.
 - Tidak ada konflik dengan Next.js App Router.

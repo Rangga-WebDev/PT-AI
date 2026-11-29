@@ -123,7 +123,7 @@ describe("panduan dosen", () => {
       "unggah berkas",
       "susun draf dengan ai",
       "terapkan ke kelas",
-      "gunakan template pt-ai",
+      "gunakan template pintara",
       "terbitkan kelas",
       "lihat portofolio",
       "simpan penilaian",
@@ -160,7 +160,7 @@ describe("panduan mahasiswa", () => {
   it("menuntun alur mahasiswa dari materi sampai portofolio", () => {
     for (const step of [
       "materi",
-      "pt-ai",
+      "pintara",
       "simpan respons awal",
       "simpan verifikasi",
       "simpan revisi",

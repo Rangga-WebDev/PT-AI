@@ -420,7 +420,7 @@ Sampaikan ini kepada dosen dan mahasiswa di awal agar tidak menjadi konflik di t
 
 Bagian ini dapat disalin utuh ke lembar panduan kelas.
 
-> **Cara kerja PT-AI LMS**
+> **Cara kerja PINTARA**
 >
 > 1. Baca kasus, lalu **tulis jawabanmu sendiri**. Jawaban pertama tersimpan permanen dan tidak
 >    dapat diubah — termasuk oleh dosen.

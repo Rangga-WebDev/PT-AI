@@ -1,10 +1,10 @@
 <!-- @format -->
 
-# ARCHITECTURE — PT-AI Learning Management System
+# ARCHITECTURE — PINTARA Learning Management System
 
 ## 1. Gambaran Umum
 
-PT-AI LMS dibangun dengan **Next.js App Router** dan pola **server-first**:
+PINTARA dibangun dengan **Next.js App Router** dan pola **server-first**:
 
 ```
 Browser
@@ -77,7 +77,7 @@ Catatan: `getSession` saja tidak cukup untuk keputusan authorization — gunakan
 Struktur di bawah adalah target akhir; dibangun bertahap sesuai fase. PHASE 1 hanya membuat fondasi minimum.
 
 ```
-PT-AI/
+PINTARA/
 ├── docs/
 │   ├── DECISIONS.md
 │   ├── MASTER_PLAN.md

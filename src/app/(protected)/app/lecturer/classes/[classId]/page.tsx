@@ -63,7 +63,7 @@ export default async function LecturerClassDetailPage({
     },
     {
       href: `${base}/builder`,
-      label: "PT-AI",
+      label: "PINTARA",
       count: `${publishedUnits} unit terbit`,
       description: "Unit berpikir kritis, kasus, dan aktivitasnya.",
     },

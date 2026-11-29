@@ -83,7 +83,7 @@ export function AppShell({
         <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
           <SheetContent side="left" className="w-72 gap-0 bg-sidebar p-0">
             <SheetHeader className="border-b border-sidebar-border">
-              <SheetTitle>PT-AI LMS</SheetTitle>
+              <SheetTitle>PINTARA</SheetTitle>
             </SheetHeader>
             <SidebarNav
               sections={navSections}

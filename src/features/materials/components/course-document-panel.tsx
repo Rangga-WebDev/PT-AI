@@ -51,7 +51,7 @@ function ReadinessState({ result }: { result: UploadResult }) {
         <ul className="mt-2 flex flex-col gap-1 text-sm text-muted-foreground">
           <li>— menyusun struktur pertemuan</li>
           <li>— membuat draf materi</li>
-          <li>— membuat aktivitas PT-AI</li>
+          <li>— membuat aktivitas PINTARA</li>
         </ul>
         {!ready ? (
           <p className="mt-3 text-xs text-subtle">

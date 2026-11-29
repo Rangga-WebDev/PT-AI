@@ -166,7 +166,7 @@ export async function createStandardRubricAction(
     return {
       ok: true,
       message:
-        "Rubrik standar PT-AI dibuat dengan enam kriteria dan level 0\u20134.",
+        "Rubrik standar PINTARA dibuat dengan enam kriteria dan level 0\u20134.",
     };
   } catch (error) {
     return fail(error);

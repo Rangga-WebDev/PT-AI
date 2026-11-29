@@ -259,7 +259,7 @@ export async function previewQuickSetupApplyAction(input: {
 
 /**
  * Penerapan hanya menambahkan pertemuan yang belum ada. Tidak ada yang
- * ditimpa, tidak ada yang diterbitkan, dan kandidat PT-AI tetap sebatas usulan.
+ * ditimpa, tidak ada yang diterbitkan, dan kandidat PINTARA tetap sebatas usulan.
  */
 export async function applyQuickSetupDraftAction(
   _prevState: FormState,

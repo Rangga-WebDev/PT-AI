@@ -2,7 +2,7 @@
 
 "use client";
 
-import { ChevronsLeft, ChevronsRight, Landmark } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { Fragment } from "react";
 
@@ -135,7 +135,7 @@ export function Sidebar({
           aria-hidden="true"
           className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary"
         >
-          <Landmark className="size-5" />
+          <GraduationCap className="size-5" />
         </span>
         <span
           className={cn(
@@ -143,7 +143,10 @@ export function Sidebar({
             collapsed && "lg:hidden",
           )}
         >
-          PT-AI LMS
+          <span className="block leading-tight tracking-wide">PINTARA</span>
+          <span className="block text-[0.65rem] font-normal leading-tight text-muted-foreground">
+            Gustaf&apos;s Learning Platform
+          </span>
         </span>
       </div>
       <SidebarNav

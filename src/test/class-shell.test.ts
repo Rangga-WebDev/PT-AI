@@ -137,13 +137,13 @@ describe("navigasi kelas", () => {
       "Ringkasan",
       "Materi",
       "Pertemuan",
-      "PT-AI",
+      "PINTARA",
     ]);
     expect(student.slice(0, 4)).toEqual([
       "Ringkasan",
       "Materi",
       "Pertemuan",
-      "PT-AI",
+      "PINTARA",
     ]);
   });
 

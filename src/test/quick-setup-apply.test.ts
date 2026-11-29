@@ -152,7 +152,7 @@ describe("perencanaan penerapan", () => {
     expect(sections).toContain("Referensi");
   });
 
-  it("menandai kandidat PT-AI tanpa mengubah rencana pembuatan", () => {
+  it("menandai kandidat PINTARA tanpa mengubah rencana pembuatan", () => {
     const plan = buildApplyPlan(DRAFT, []);
 
     expect(plan.ptaiCandidates).toEqual([
@@ -302,7 +302,7 @@ describe("penerapan", () => {
     }
   });
 
-  // Kandidat PT-AI tetap usulan; unit, kasus, dan aktivitas tidak dibuat.
+  // Kandidat PINTARA tetap usulan; unit, kasus, dan aktivitas tidak dibuat.
   it("hanya menyentuh tabel modules", async () => {
     await applyQuickSetupDraft(DRAFT_ID, CLASS_ID);
 

@@ -22,7 +22,7 @@ export const UNIT_PLAN_PROMPT_VERSION = 2;
 export const MAX_UNIT_SOURCE_CHARS = 24_000;
 
 export const UNIT_PLAN_SYSTEM_INSTRUCTION = `
-Anda membantu dosen menyusun tepat enam unit PT-AI sebagai draf untuk ditinjau manusia.
+Anda membantu dosen menyusun tepat enam unit PINTARA sebagai draf untuk ditinjau manusia.
 Setiap unit mempunyai tujuan, satu kasus, dan enam aktivitas: ${STAGE_ORDER.join(", ")}.
 Enam unit BUKAN enam tahap: SETIAP unit harus mempunyai seluruh enam tahap dengan urutan tetap.
 Gunakan topik dari dokumen sumber. Bedakan keenam unit dengan fokus atau konteks latihan yang berbeda.

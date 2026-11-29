@@ -34,7 +34,7 @@ type AttemptRow = {
 };
 
 /**
- * Agen penilai PT-AI: memberi nilai 0–100 dan keputusan ketuntasan untuk
+ * Agen penilai PINTARA: memberi nilai 0–100 dan keputusan ketuntasan untuk
  * respons awal yang belum punya keputusan final. Dicatat sebagai keputusan
  * "system"; dosen tetap dapat menimpanya (baris baru, keputusan terbaru berlaku).
  */

@@ -1,6 +1,6 @@
 <!-- @format -->
 
-# CHANGELOG — PT-AI Learning Management System
+# CHANGELOG — PINTARA Learning Management System
 
 Mencatat perubahan arsitektur dan perubahan signifikan per fase.
 
@@ -427,7 +427,7 @@ Tidak ada.
 - Konfigurasi Vitest memakai ekstensi `.mts` sesuai anjuran ESM Vite.
 - shadcn v4 default style `base-nova` menggunakan `@base-ui/react` (Base UI) sebagai primitive layer dan paket `shadcn` sebagai runtime CSS preset (`@import "shadcn/tailwind.css"`), bukan Radix per komponen.
 - File template `AGENTS.md`, `CLAUDE.md`, `README.md`, dan asset `public/*.svg` bawaan scaffold dipertahankan (tidak dihapus tanpa audit).
-- Scaffold dilakukan via subfolder sementara `pt-ai-lms` karena npm menolak nama folder berhuruf kapital `PT-AI`; seluruh isi dipindahkan ke root (nama package: `pt-ai-lms`).
+- Scaffold dilakukan via subfolder sementara `pt-ai-lms` karena npm menolak nama folder berhuruf kapital `PINTARA`; seluruh isi dipindahkan ke root (nama package: `pt-ai-lms`).
 
 ### Hasil verifikasi (dijalankan nyata)
 

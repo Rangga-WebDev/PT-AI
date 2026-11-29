@@ -46,7 +46,7 @@ export default async function StudentPortfolioPage({
         hrefFor={(moduleId) =>
           `/app/student/classes/${classId}/portfolio/${moduleId}`
         }
-        emptyDescription="Portofolio akan terbentuk ketika Anda mulai mengerjakan aktivitas PT-AI."
+        emptyDescription="Portofolio akan terbentuk ketika Anda mulai mengerjakan aktivitas PINTARA."
       />
     </ClassShell>
   );

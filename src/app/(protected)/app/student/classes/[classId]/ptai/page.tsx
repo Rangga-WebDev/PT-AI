@@ -33,7 +33,7 @@ export default async function StudentClassPtaiPage({
     >
       <div className="flex flex-col gap-2">
         <h2 className="font-heading text-h3 font-semibold text-foreground">
-          Unit PT-AI
+          Unit PINTARA
         </h2>
         <p className="max-w-prose text-sm text-muted-foreground">
           Latihan berpikir kritis bertahap. Membaca materi kelas tidak
@@ -43,7 +43,7 @@ export default async function StudentClassPtaiPage({
           href="/app/student/guide#memulai-ptai"
           className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
         >
-          Cara mengerjakan aktivitas PT-AI
+          Cara mengerjakan aktivitas PINTARA
         </Link>
       </div>
 

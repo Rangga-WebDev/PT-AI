@@ -1,6 +1,6 @@
 <!-- @format -->
 
-# RLS MATRIX — PT-AI LMS
+# RLS MATRIX — PINTARA
 
 Status: **USULAN PHASE 4A.** Pendamping [DATABASE.md](DATABASE.md) dan [DATABASE_DICTIONARY.md](DATABASE_DICTIONARY.md).
 

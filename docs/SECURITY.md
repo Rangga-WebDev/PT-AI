@@ -1,6 +1,6 @@
 <!-- @format -->
 
-# SECURITY — PT-AI Learning Management System
+# SECURITY — PINTARA Learning Management System
 
 Referensi keputusan: SEC-001 s.d. SEC-005 di [DECISIONS.md](DECISIONS.md). Seluruh 25 butir requirement security berstatus LOCKED.
 

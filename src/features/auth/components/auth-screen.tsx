@@ -36,11 +36,14 @@ export function AuthScreen({
 
         <div className="relative flex flex-col gap-4 lg:max-w-md">
           <h1 className="relative font-heading tracking-tight">
-            <span className="block text-h2 leading-none font-bold lg:text-display">
-              PT<span className="text-primary">-</span>AI
+            <span className="block text-h2 leading-none font-bold tracking-wide lg:text-display">
+              PINTARA
             </span>{" "}
-            <span className="mt-2.5 block font-sans text-xs font-medium tracking-widest text-subtle uppercase lg:text-sm">
-              Learning Management System
+            <span className="mt-2.5 block font-sans text-sm font-semibold text-primary lg:text-base">
+              Gustaf&apos;s Learning Platform
+            </span>{" "}
+            <span className="mt-1 block font-sans text-xs font-medium tracking-widest text-subtle uppercase lg:text-sm">
+              Intelligent Programmed Learning System
             </span>
           </h1>
           <p className="text-sm leading-relaxed text-muted-foreground lg:text-base">

@@ -89,7 +89,7 @@ export default async function QuickSetupPage({
                         {summary.outcomes} CPMK/Sub-CPMK · {summary.meetings}{" "}
                         pertemuan · {summary.references} referensi
                         {summary.ptaiCandidates > 0
-                          ? ` · ${summary.ptaiCandidates} usulan PT-AI`
+                          ? ` · ${summary.ptaiCandidates} usulan PINTARA`
                           : ""}
                       </span>
                       <StatusBadge

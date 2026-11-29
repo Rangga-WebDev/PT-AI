@@ -98,56 +98,55 @@
 }
 
 /*
- * Tema tunggal "Civic Intelligence" (DSN-001):
- * dark application shell + warm reading canvas sebagai scope.
- * Tidak ada mode terang aplikasi; class `dark` dipasang di <html>
- * agar penyesuaian komponen bawaan untuk permukaan gelap ikut aktif.
+ * Tema tunggal PINTARA bernuansa kampus: terang, hangat, dan tenang untuk
+ * membaca lama, dengan kanvas baca hangat sebagai scope.
  */
 :root {
-  --background: #09111f; /* application background */
-  --foreground: #f5f7fb; /* main text */
-  --card: #142137; /* main surface */
-  --card-foreground: #f5f7fb;
-  --popover: #1a2942; /* elevated surface */
-  --popover-foreground: #f5f7fb;
-  --primary: #63e6e2; /* aqua - tindakan manusia */
-  --primary-foreground: #09111f;
-  --primary-hover: #86f1ed;
-  --secondary: #203554; /* active surface sebagai secondary netral */
-  --secondary-foreground: #f5f7fb;
-  --muted: #1a2942;
-  --muted-foreground: #a9b6cb; /* secondary text */
-  --accent: #203554;
-  --accent-foreground: #f5f7fb;
-  --destructive: #ff7185; /* coral - danger/incident */
-  --destructive-foreground: #09111f;
-  --border: #293a55;
-  --input: #293a55;
-  --ring: #63e6e2;
-  --chart-1: #63e6e2; /* aqua */
-  --chart-2: #9b8cff; /* violet */
-  --chart-3: #f4c95d; /* amber */
-  --chart-4: #45d6a8; /* mint */
-  --chart-5: #68a7ff; /* blue */
+  /* Tema "Kampus" PINTARA: kertas hangat, tinta navy, hijau akademik, aksen emas. */
+  --background: #f6f4ee; /* kertas */
+  --foreground: #1b2a41; /* tinta navy */
+  --card: #ffffff;
+  --card-foreground: #1b2a41;
+  --popover: #ffffff;
+  --popover-foreground: #1b2a41;
+  --primary: #1f6f5c; /* hijau akademik - tindakan manusia */
+  --primary-foreground: #ffffff;
+  --primary-hover: #185a4a;
+  --secondary: #eaf1ee;
+  --secondary-foreground: #1b2a41;
+  --muted: #efede6;
+  --muted-foreground: #4b5a6e;
+  --accent: #eaf1ee;
+  --accent-foreground: #1b2a41;
+  --destructive: #b42335;
+  --destructive-foreground: #ffffff;
+  --border: #ddd7c9;
+  --input: #cfc8b8;
+  --ring: #1f6f5c;
+  --chart-1: #1f6f5c;
+  --chart-2: #5b4bc4;
+  --chart-3: #c98a0b;
+  --chart-4: #2e9e7a;
+  --chart-5: #1f5fbf;
   --radius: 0.75rem; /* 12px - radius dasar (button LOCKED) */
-  --sidebar: #0e192b;
-  --sidebar-foreground: #a9b6cb;
-  --sidebar-primary: #63e6e2;
-  --sidebar-primary-foreground: #09111f;
-  --sidebar-accent: #203554;
-  --sidebar-accent-foreground: #f5f7fb;
-  --sidebar-border: #293a55;
-  --sidebar-ring: #63e6e2;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #3a4a60;
+  --sidebar-primary: #1f6f5c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eaf1ee;
+  --sidebar-accent-foreground: #1b2a41;
+  --sidebar-border: #e3ddd0;
+  --sidebar-ring: #1f6f5c;
 
-  --surface: #142137;
-  --surface-elevated: #1a2942;
-  --surface-active: #203554;
-  --ai: #9b8cff; /* violet - bantuan AI */
-  --ai-hover: #b2a7ff;
-  --evidence: #f4c95d; /* amber - bukti/sumber */
-  --success: #45d6a8; /* mint - verified/completed */
-  --info: #68a7ff; /* blue - informasi netral */
-  --subtle: #94a1b8; /* muted text — dinaikkan pada PHASE 15 agar rasio kontras memenuhi WCAG AA di atas card dan surface-active */
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-active: #eaf1ee;
+  --ai: #5b4bc4; /* ungu - bantuan AI */
+  --ai-hover: #4a3bb0;
+  --evidence: #8a5a00; /* emas tua - bukti/sumber */
+  --success: #1e7f5c;
+  --info: #1f5fbf;
+  --subtle: #5e6b7d;
 
   --reading-canvas: #f7f3e9;
   --reading-surface: #fffcf5;

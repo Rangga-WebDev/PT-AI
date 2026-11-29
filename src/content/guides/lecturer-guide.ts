@@ -3,18 +3,18 @@
 import type { Guide } from "./types";
 
 export const lecturerGuide: Guide = {
-  title: "Panduan Penggunaan PT-AI untuk Dosen",
+  title: "Panduan Penggunaan PINTARA untuk Dosen",
   audience: "lecturer",
   intro:
     "Panduan ini mengikuti aplikasi yang berjalan sekarang. Setiap langkah menyebut menu dan tombol yang benar-benar ada di layar Anda.",
   sections: [
     {
       id: "mengenal",
-      title: "Mengenal PT-AI",
+      title: "Mengenal PINTARA",
       blocks: [
         {
           kind: "paragraph",
-          text: "PT-AI adalah kelas daring biasa yang di dalamnya terdapat rangkaian latihan berpikir kritis. Mahasiswa membaca materi seperti di LMS pada umumnya, lalu mengerjakan aktivitas PT-AI yang menuntut mereka menjawab lebih dahulu, memeriksa bukti, memperbaiki jawaban, dan merefleksikan cara berpikirnya.",
+          text: "PINTARA adalah kelas daring biasa yang di dalamnya terdapat rangkaian latihan berpikir kritis. Mahasiswa membaca materi seperti di LMS pada umumnya, lalu mengerjakan aktivitas PINTARA yang menuntut mereka menjawab lebih dahulu, memeriksa bukti, memperbaiki jawaban, dan merefleksikan cara berpikirnya.",
         },
         {
           kind: "paragraph",
@@ -165,7 +165,7 @@ export const lecturerGuide: Guide = {
               description: "Susunan pertemuan beserta tujuannya.",
             },
             {
-              term: "PT-AI",
+              term: "PINTARA",
               description:
                 "Unit berpikir kritis, kasus pemantik, dan aktivitasnya.",
             },
@@ -300,17 +300,17 @@ export const lecturerGuide: Guide = {
     },
     {
       id: "aktivitas-ptai",
-      title: "Menyiapkan aktivitas PT-AI",
+      title: "Menyiapkan aktivitas PINTARA",
       blocks: [
         {
           kind: "paragraph",
-          text: "Buka kelas, lalu pilih PT-AI. Setiap pertemuan dapat berisi unit pembelajaran, dan setiap unit memiliki enam tahap berpikir kritis yang urutannya tetap.",
+          text: "Buka kelas, lalu pilih PINTARA. Setiap pertemuan dapat berisi unit pembelajaran, dan setiap unit memiliki enam tahap berpikir kritis yang urutannya tetap.",
         },
         {
           kind: "steps",
           items: [
             "Untuk menyusun enam unit sekaligus, siapkan satu pertemuan dan materi atau RPS yang sudah terbaca pada kelas tersebut.",
-            "Di Perancang PT-AI, pilih Pertemuan tujuan dan Materi sumber pada bagian Enam unit dengan AI. Isi Fokus tambahan bila diperlukan, lalu tekan Buat 6 unit dengan AI.",
+            "Di Perancang PINTARA, pilih Pertemuan tujuan dan Materi sumber pada bagian Enam unit dengan AI. Isi Fokus tambahan bila diperlukan, lalu tekan Buat 6 unit dengan AI.",
             "Tinjau tujuan, kutipan sumber, kasus, dan enam aktivitas pada setiap unit. Kasus hipotetis adalah usulan latihan, bukan peristiwa yang dinyatakan benar oleh sumber.",
             "Sunting bagian yang perlu diperbaiki, lalu tekan Simpan perubahan. Centang Saya sudah meninjau keenam unit dan kasusnya, kemudian tekan Setujui dan buat 6 unit.",
             "Buka struktur kelas untuk memeriksa keenam unit baru. Lengkapi sumber terkurasi dan rubrik sebelum menerbitkan aktivitas dan unit melalui kendali yang tersedia.",
@@ -336,14 +336,14 @@ export const lecturerGuide: Guide = {
     },
     {
       id: "rubrik",
-      title: "Menggunakan rubrik standar PT-AI",
+      title: "Menggunakan rubrik standar PINTARA",
       blocks: [
         {
           kind: "steps",
           items: [
             "Buka menu Rubrik.",
-            "Pada bagian Rubrik standar berpikir kritis PT-AI, tekan Gunakan template PT-AI.",
-            "Buka kelas, pilih PT-AI, lalu buka unit yang bersangkutan.",
+            "Pada bagian Rubrik standar berpikir kritis PINTARA, tekan Gunakan template PINTARA.",
+            "Buka kelas, pilih PINTARA, lalu buka unit yang bersangkutan.",
             "Pada aktivitas yang ingin dinilai, pilih rubrik tersebut lalu tekan Simpan rubrik.",
           ],
         },
@@ -407,7 +407,7 @@ export const lecturerGuide: Guide = {
         },
         {
           kind: "note",
-          text: "Portofolio terbentuk sendiri dari proses PT-AI. Anda tidak perlu meminta mahasiswa mengunggah portofolio terpisah.",
+          text: "Portofolio terbentuk sendiri dari proses PINTARA. Anda tidak perlu meminta mahasiswa mengunggah portofolio terpisah.",
         },
       ],
     },

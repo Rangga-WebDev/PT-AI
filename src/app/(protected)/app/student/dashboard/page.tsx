@@ -117,7 +117,7 @@ export default async function StudentDashboardPage() {
             <span className="text-xs text-muted-foreground">Langsung muncul setelah dinilai agen; dosen dapat meninjau.</span>
           </div>
           {grades.length === 0 ? (
-            <EmptyState description="Belum ada nilai. Nilai muncul begitu tugas, ujian, atau respons PT-AI Anda dinilai." />
+            <EmptyState description="Belum ada nilai. Nilai muncul begitu tugas, ujian, atau respons PINTARA Anda dinilai." />
           ) : (
             <ul className="flex flex-col border-t border-border">
               {grades.map((g) => (

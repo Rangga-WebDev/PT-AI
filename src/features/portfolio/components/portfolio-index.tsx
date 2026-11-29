@@ -75,7 +75,7 @@ export function PortfolioIndex({
                 <span className="text-sm text-muted-foreground">
                   {parts.length > 0
                     ? parts.join(" · ")
-                    : "Belum ada aktivitas PT-AI yang tercatat"}
+                    : "Belum ada aktivitas PINTARA yang tercatat"}
                 </span>
               </div>
 

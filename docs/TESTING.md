@@ -1,6 +1,6 @@
 <!-- @format -->
 
-# TESTING — PT-AI Learning Management System
+# TESTING — PINTARA Learning Management System
 
 ## 1. Toolchain (LOCK-TECH-024)
 

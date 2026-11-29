@@ -1,13 +1,13 @@
 <!-- Dihasilkan dari src/content/guides. Jangan disunting langsung. -->
 <!-- Perbarui modul kontennya, lalu jalankan: npm run docs:guides -->
 
-# Panduan Penggunaan PT-AI untuk Mahasiswa
+# Panduan Penggunaan PINTARA untuk Mahasiswa
 
 Panduan ini mengikuti aplikasi yang berjalan sekarang. Setiap langkah menyebut menu dan tombol yang benar-benar ada di layar Anda.
 
 ## Daftar isi
 
-1. [Mengenal PT-AI](#mengenal)
+1. [Mengenal PINTARA](#mengenal)
 2. [Masuk ke aplikasi](#masuk)
 3. [Lupa atau mengganti kata sandi](#kata-sandi)
 4. [Membuka Kelas saya](#kelas-saya)
@@ -15,7 +15,7 @@ Panduan ini mengikuti aplikasi yang berjalan sekarang. Setiap langkah menyebut m
 6. [Membuka Materi](#materi)
 7. [Melihat Pertemuan](#pertemuan)
 8. [Berdiskusi di kelas](#diskusi)
-9. [Memulai aktivitas PT-AI](#memulai-ptai)
+9. [Memulai aktivitas PINTARA](#memulai-ptai)
 10. [Memberikan respons awal](#respons-awal)
 11. [Menggunakan bantuan AI](#bantuan-ai)
 12. [Melakukan verifikasi sumber](#verifikasi)
@@ -29,9 +29,9 @@ Panduan ini mengikuti aplikasi yang berjalan sekarang. Setiap langkah menyebut m
 
 <a id="mengenal"></a>
 
-## 1. Mengenal PT-AI
+## 1. Mengenal PINTARA
 
-PT-AI adalah kelas daring biasa yang di dalamnya terdapat latihan berpikir kritis. Anda membaca materi seperti di kelas daring pada umumnya, lalu mengerjakan aktivitas PT-AI yang melatih cara Anda menilai klaim, memeriksa bukti, dan memperbaiki penalaran sendiri.
+PINTARA adalah kelas daring biasa yang di dalamnya terdapat latihan berpikir kritis. Anda membaca materi seperti di kelas daring pada umumnya, lalu mengerjakan aktivitas PINTARA yang melatih cara Anda menilai klaim, memeriksa bukti, dan memperbaiki penalaran sendiri.
 
 AI di sini bukan tempat meminta jawaban. Ia menemani proses berpikir Anda: memancing pertanyaan, menunjukkan hal yang perlu diperiksa, dan memberi masukan atas cara Anda menalar.
 
@@ -54,7 +54,7 @@ AI di sini bukan tempat meminta jawaban. Ia menemani proses berpikir Anda: meman
 ## 3. Lupa atau mengganti kata sandi
 
 1. Pada halaman masuk, tekan Lupa kata sandi?, isi surel akun Anda, lalu tekan Kirim tautan.
-2. Buka surel dari PT-AI dan tekan tautannya. Tautan dapat dibuka dari ponsel maupun laptop, dan hanya berlaku sekali.
+2. Buka surel dari PINTARA dan tekan tautannya. Tautan dapat dibuka dari ponsel maupun laptop, dan hanya berlaku sekali.
 3. Buat kata sandi baru minimal 12 karakter.
 
 Bila surel tidak datang, periksa folder Spam atau Promosi. Bila tetap tidak ada, minta dosen pengampu mengatur ulang kata sandi Anda. Dosen akan memberi kata sandi sementara; setelah masuk dengan kata sandi itu, Anda langsung diminta membuat kata sandi pribadi.
@@ -80,9 +80,9 @@ Materi kelas baru terbuka setelah dosen menyetujui pengajuan Anda dan kelas suda
 
 ## 5. Membaca Ringkasan kelas
 
-Ringkasan adalah halaman pertama sebuah kelas. Dari bilah di bawah nama kelas, Anda dapat berpindah ke Materi, Pertemuan, PT-AI, Portofolio, dan Progres.
+Ringkasan adalah halaman pertama sebuah kelas. Dari bilah di bawah nama kelas, Anda dapat berpindah ke Materi, Pertemuan, PINTARA, Portofolio, dan Progres.
 
-> **Catatan.** Membaca materi tidak mengharuskan Anda masuk ke bagian PT-AI. Keduanya terpisah.
+> **Catatan.** Membaca materi tidak mengharuskan Anda masuk ke bagian PINTARA. Keduanya terpisah.
 
 
 <a id="materi"></a>
@@ -120,9 +120,9 @@ Menu Diskusi berisi Diskusi kelas untuk hal umum mata kuliah dan ruang diskusi u
 
 <a id="memulai-ptai"></a>
 
-## 9. Memulai aktivitas PT-AI
+## 9. Memulai aktivitas PINTARA
 
-1. Pada kelas yang terbuka, pilih PT-AI.
+1. Pada kelas yang terbuka, pilih PINTARA.
 2. Pilih unit yang ingin dikerjakan.
 3. Kerjakan tahap demi tahap sesuai urutannya.
 
@@ -218,7 +218,7 @@ Setelah semuanya terisi, tekan Simpan refleksi.
 
 Portofolio memperlihatkan kembali proses belajar Anda: respons awal, bantuan AI yang Anda terima, verifikasi sumber, revisi beserta alasannya, refleksi, dan umpan balik dosen.
 
-> **Catatan.** Portofolio terbentuk sendiri dari aktivitas yang Anda kerjakan. Anda tidak perlu mengunggah apa pun. Bila masih kosong, artinya aktivitas PT-AI pada pertemuan itu belum dikerjakan.
+> **Catatan.** Portofolio terbentuk sendiri dari aktivitas yang Anda kerjakan. Anda tidak perlu mengunggah apa pun. Bila masih kosong, artinya aktivitas PINTARA pada pertemuan itu belum dikerjakan.
 
 
 <a id="progres"></a>
@@ -264,4 +264,4 @@ Menu Progres memperlihatkan capaian Anda pada enam dimensi berpikir kritis beser
 - **Bantuan AI tidak muncul** — Respons awal Anda belum tersimpan, atau dosen memang tidak mengaktifkan bantuan AI pada aktivitas itu.
 - **Tahap berikutnya terkunci** — Tahap sebelumnya belum selesai atau belum dinilai dosen. Layar akan menyebutkan alasannya.
 - **Refleksi tidak dapat disimpan** — Masih ada pertanyaan yang kosong, atau refleksi untuk respons awal itu sudah pernah disimpan.
-- **Portofolio kosong** — Aktivitas PT-AI pada pertemuan itu belum dikerjakan.
+- **Portofolio kosong** — Aktivitas PINTARA pada pertemuan itu belum dikerjakan.

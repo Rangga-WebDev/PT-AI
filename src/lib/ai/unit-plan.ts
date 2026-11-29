@@ -34,7 +34,7 @@ export const plannedUnitSchema = z.strictObject({
         activities.every(
           (activity, index) => activity.stageKey === STAGE_ORDER[index],
         ),
-      "Aktivitas harus mengikuti enam tahap PT-AI secara berurutan.",
+      "Aktivitas harus mengikuti enam tahap PINTARA secara berurutan.",
     ),
 });
 

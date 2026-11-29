@@ -112,7 +112,7 @@ export function gradeEssay(input: {
 }
 
 /**
- * Penilaian respons terbuka PT-AI (kasus, argumen). Pedoman rubrik bersifat
+ * Penilaian respons terbuka PINTARA (kasus, argumen). Pedoman rubrik bersifat
  * umum, sehingga bobot lebih besar diberikan pada relevansi terhadap soal,
  * penalaran, dan kedalaman; cakupan pedoman tetap dihitung.
  */

@@ -57,7 +57,7 @@ export default async function CourseBuilderPage({
     <PageContainer>
       <PageHeader
         eyebrow={`${classItem.code} · ${classItem.academicPeriod}`}
-        title="Perancang PT-AI"
+        title="Perancang PINTARA"
         description="Susun pertemuan, unit berpikir kritis, kasus, dan aktivitasnya. Unit hanya dapat diterbitkan setelah kasus dan aktivitas tersedia."
         actions={
           <Link

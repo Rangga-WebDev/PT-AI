@@ -1,6 +1,6 @@
 <!-- @format -->
 
-# JUKNIS — Mengisi Konten Nyata PT-AI LMS
+# JUKNIS — Mengisi Konten Nyata PINTARA
 
 > **Cakupan berkas ini: administrator dan operator.**
 > Panduan langkah demi langkah untuk **dosen** dan **mahasiswa** kini berada di
@@ -246,9 +246,9 @@ Tulis klaim yang **dapat diperdebatkan**, bukan fakta yang tinggal dicek.
 
 **Halaman:** `/app/lecturer/rubrics`
 
-> **Jalur yang disarankan:** tekan **Gunakan template PT-AI** pada bagian teratas halaman.
+> **Jalur yang disarankan:** tekan **Gunakan template PINTARA** pada bagian teratas halaman.
 > Satu tekan menghasilkan enam kriteria berpikir kritis lengkap dengan level 0–4 dan
-> deskriptornya. Langkah manual di bawah hanya diperlukan untuk rubrik di luar standar PT-AI.
+> deskriptornya. Langkah manual di bawah hanya diperlukan untuk rubrik di luar standar PINTARA.
 
 1. Buat rubrik: judul dan deskripsi.
 2. Tambahkan kriteria: kode, deskripsi, **dimensi berpikir kritis**, dan bobot.

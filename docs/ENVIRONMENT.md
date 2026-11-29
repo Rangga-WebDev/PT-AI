@@ -1,6 +1,6 @@
 <!-- @format -->
 
-# ENVIRONMENT — PT-AI Learning Management System
+# ENVIRONMENT — PINTARA Learning Management System
 
 ## 1. Environment Terverifikasi (PHASE 0 — 2026-08-05)
 

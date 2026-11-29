@@ -51,7 +51,7 @@ export default async function StudentClassDetailPage({
     },
     {
       href: `${base}/ptai`,
-      label: "PT-AI",
+      label: "PINTARA",
       count: `${units.length} unit`,
       description: "Latihan berpikir kritis bertahap.",
     },

@@ -1,6 +1,6 @@
 <!-- @format -->
 
-# DEPLOYMENT — PT-AI Learning Management System
+# DEPLOYMENT — PINTARA Learning Management System
 
 Prosedur rilis dan pemulihan. Dokumen ini ditujukan untuk orang yang menekan
 tombolnya, bukan untuk pembaca umum: setiap langkah dapat dijalankan apa adanya.
@@ -99,7 +99,7 @@ belum memiliki header keamanan.
 
 ### 4.2 Rollback migration
 
-**Migration PT-AI tidak memiliki skrip `down`.** Ini disengaja: sebagian besar
+**Migration PINTARA tidak memiliki skrip `down`.** Ini disengaja: sebagian besar
 perubahan menyentuh tabel append-only yang tidak dapat dikembalikan tanpa
 kehilangan jejak belajar (LOCK-PED-012).
 

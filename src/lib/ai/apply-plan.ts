@@ -6,7 +6,7 @@ import type { QuickSetupDraft } from "@/lib/ai/quick-setup-schema";
  * Pertemuan dipetakan ke `modules`, bukan ke `learning_units`. Membuat unit
  * akan memicu trigger yang menyemai enam tahap berpikir kritis untuk setiap
  * pertemuan, dan itu berarti memutuskan atas nama dosen bahwa setiap pertemuan
- * adalah unit PT-AI. Modul tidak punya efek samping seperti itu, dan urutannya
+ * adalah unit PINTARA. Modul tidak punya efek samping seperti itu, dan urutannya
  * unik per kelas sehingga pemetaannya satu lawan satu dengan nomor pertemuan.
  */
 

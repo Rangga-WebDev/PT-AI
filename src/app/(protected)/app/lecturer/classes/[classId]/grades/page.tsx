@@ -36,7 +36,7 @@ export default async function LecturerGradebookPage({ params }: PageProps<"/app/
         {book.rows.length === 0 ? (
           <EmptyState description="Belum ada mahasiswa terdaftar." />
         ) : book.columns.length === 0 ? (
-          <EmptyState description="Belum ada nilai. Nilai muncul begitu mahasiswa mengumpulkan tugas, ujian, atau respons PT-AI." />
+          <EmptyState description="Belum ada nilai. Nilai muncul begitu mahasiswa mengumpulkan tugas, ujian, atau respons PINTARA." />
         ) : (
           <div className="overflow-x-auto border-y border-border">
             <table className="w-full text-sm">

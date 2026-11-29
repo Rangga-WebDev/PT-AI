@@ -3,18 +3,18 @@
 import type { Guide } from "./types";
 
 export const studentGuide: Guide = {
-  title: "Panduan Penggunaan PT-AI untuk Mahasiswa",
+  title: "Panduan Penggunaan PINTARA untuk Mahasiswa",
   audience: "student",
   intro:
     "Panduan ini mengikuti aplikasi yang berjalan sekarang. Setiap langkah menyebut menu dan tombol yang benar-benar ada di layar Anda.",
   sections: [
     {
       id: "mengenal",
-      title: "Mengenal PT-AI",
+      title: "Mengenal PINTARA",
       blocks: [
         {
           kind: "paragraph",
-          text: "PT-AI adalah kelas daring biasa yang di dalamnya terdapat latihan berpikir kritis. Anda membaca materi seperti di kelas daring pada umumnya, lalu mengerjakan aktivitas PT-AI yang melatih cara Anda menilai klaim, memeriksa bukti, dan memperbaiki penalaran sendiri.",
+          text: "PINTARA adalah kelas daring biasa yang di dalamnya terdapat latihan berpikir kritis. Anda membaca materi seperti di kelas daring pada umumnya, lalu mengerjakan aktivitas PINTARA yang melatih cara Anda menilai klaim, memeriksa bukti, dan memperbaiki penalaran sendiri.",
         },
         {
           kind: "paragraph",
@@ -50,7 +50,7 @@ export const studentGuide: Guide = {
           kind: "steps",
           items: [
             "Pada halaman masuk, tekan Lupa kata sandi?, isi surel akun Anda, lalu tekan Kirim tautan.",
-            "Buka surel dari PT-AI dan tekan tautannya. Tautan dapat dibuka dari ponsel maupun laptop, dan hanya berlaku sekali.",
+            "Buka surel dari PINTARA dan tekan tautannya. Tautan dapat dibuka dari ponsel maupun laptop, dan hanya berlaku sekali.",
             "Buat kata sandi baru minimal 12 karakter.",
           ],
         },
@@ -93,11 +93,11 @@ export const studentGuide: Guide = {
       blocks: [
         {
           kind: "paragraph",
-          text: "Ringkasan adalah halaman pertama sebuah kelas. Dari bilah di bawah nama kelas, Anda dapat berpindah ke Materi, Pertemuan, PT-AI, Portofolio, dan Progres.",
+          text: "Ringkasan adalah halaman pertama sebuah kelas. Dari bilah di bawah nama kelas, Anda dapat berpindah ke Materi, Pertemuan, PINTARA, Portofolio, dan Progres.",
         },
         {
           kind: "note",
-          text: "Membaca materi tidak mengharuskan Anda masuk ke bagian PT-AI. Keduanya terpisah.",
+          text: "Membaca materi tidak mengharuskan Anda masuk ke bagian PINTARA. Keduanya terpisah.",
         },
       ],
     },
@@ -157,12 +157,12 @@ export const studentGuide: Guide = {
     },
     {
       id: "memulai-ptai",
-      title: "Memulai aktivitas PT-AI",
+      title: "Memulai aktivitas PINTARA",
       blocks: [
         {
           kind: "steps",
           items: [
-            "Pada kelas yang terbuka, pilih PT-AI.",
+            "Pada kelas yang terbuka, pilih PINTARA.",
             "Pilih unit yang ingin dikerjakan.",
             "Kerjakan tahap demi tahap sesuai urutannya.",
           ],
@@ -319,7 +319,7 @@ export const studentGuide: Guide = {
         },
         {
           kind: "note",
-          text: "Portofolio terbentuk sendiri dari aktivitas yang Anda kerjakan. Anda tidak perlu mengunggah apa pun. Bila masih kosong, artinya aktivitas PT-AI pada pertemuan itu belum dikerjakan.",
+          text: "Portofolio terbentuk sendiri dari aktivitas yang Anda kerjakan. Anda tidak perlu mengunggah apa pun. Bila masih kosong, artinya aktivitas PINTARA pada pertemuan itu belum dikerjakan.",
         },
       ],
     },
@@ -421,7 +421,7 @@ export const studentGuide: Guide = {
             {
               term: "Portofolio kosong",
               description:
-                "Aktivitas PT-AI pada pertemuan itu belum dikerjakan.",
+                "Aktivitas PINTARA pada pertemuan itu belum dikerjakan.",
             },
           ],
         },

@@ -1,10 +1,10 @@
 <!-- @format -->
 
-# MASTER PLAN — PT-AI Learning Management System
+# MASTER PLAN — PINTARA Learning Management System
 
 ## 1. Identitas Proyek
 
-- **Nama sementara:** PT-AI Learning Management System (PT-AI LMS)
+- **Nama sementara:** PINTARA Learning Management System (PINTARA)
 - **Jenis:** Learning Management System berbasis pembelajaran terprogram yang mengintegrasikan AI untuk meningkatkan kemampuan berpikir kritis mahasiswa dalam pembelajaran Pendidikan Kewarganegaraan di perguruan tinggi.
 - **Target pengguna:** Mahasiswa, Dosen, Administrator.
 - **Outcome utama:** Kemampuan berpikir kritis mahasiswa (6 dimensi: Interpretasi, Analisis, Evaluasi, Inferensi, Eksplanasi, Regulasi diri).

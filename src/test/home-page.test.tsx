@@ -18,7 +18,7 @@ describe("HomePage", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /PT-AI Learning Management System/i,
+        name: /PINTARA.*Gustaf.s Learning Platform.*Intelligent Programmed Learning System/i,
       }),
     ).toBeInTheDocument();
   });

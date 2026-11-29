@@ -28,7 +28,7 @@ export function UseStandardRubricForm() {
   return (
     <ActionForm
       action={createStandardRubricAction}
-      submitLabel="Gunakan template PT-AI"
+      submitLabel="Gunakan template PINTARA"
     >
       {() => (
         <div className="flex flex-col gap-4">

@@ -48,7 +48,7 @@ export default function DesignSystemPage() {
         <PageHeader
           eyebrow="Preview internal"
           title="Civic Intelligence"
-          description="Galeri design tokens dan komponen dasar PT-AI LMS. Seluruh isi halaman adalah spesimen, bukan data produk."
+          description="Galeri design tokens dan komponen dasar PINTARA. Seluruh isi halaman adalah spesimen, bukan data produk."
         />
         <div className="flex flex-col gap-12">
           <FoundationsSection />

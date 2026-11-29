@@ -77,7 +77,7 @@ function PlanSummary({ plan }: { plan: ApplyPlan }) {
 
       {plan.ptaiCandidates.length > 0 ? (
         <div className="flex flex-col gap-2 border-l-2 border-ai/40 pl-4">
-          <StatusBadge status="ai">Kandidat PT-AI</StatusBadge>
+          <StatusBadge status="ai">Kandidat PINTARA</StatusBadge>
           <p className="text-xs text-subtle">
             Ditandai sebagai usulan saja. Tidak ada unit, kasus, maupun
             aktivitas yang dibuat dari sini.

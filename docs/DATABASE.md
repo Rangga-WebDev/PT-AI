@@ -1,6 +1,6 @@
 <!-- @format -->
 
-# DATABASE — PT-AI Learning Management System
+# DATABASE — PINTARA Learning Management System
 
 Status dokumen: **USULAN PHASE 4A — menunggu persetujuan.** Belum ada SQL yang ditulis maupun dijalankan.
 

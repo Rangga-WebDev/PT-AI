@@ -1,6 +1,6 @@
 <!-- @format -->
 
-# ROUTES — PT-AI Learning Management System
+# ROUTES — PINTARA Learning Management System
 
 ## 1. Route Aktif (PHASE 3)
 

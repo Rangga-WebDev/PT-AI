@@ -1,6 +1,6 @@
 <!-- @format -->
 
-# DATABASE DICTIONARY — PT-AI LMS
+# DATABASE DICTIONARY — PINTARA
 
 Status: **USULAN PHASE 4A.** Pendamping [DATABASE.md](DATABASE.md).
 

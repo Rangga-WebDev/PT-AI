@@ -41,7 +41,7 @@ const select = (values: number[]): Record<string, number> =>
     standard.map((criterion, i) => [criterion.id, values[i]!]),
   );
 
-describe("rubrik standar PT-AI", () => {
+describe("rubrik standar PINTARA", () => {
   it("memiliki tepat enam kriteria", () => {
     expect(PTAI_CT_CRITERIA).toHaveLength(6);
   });

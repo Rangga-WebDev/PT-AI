@@ -8,7 +8,7 @@ export interface StudentGrade {
   key: string;
   title: string;
   context: string;
-  kind: "Tugas" | "Ujian" | "PT-AI";
+  kind: "Tugas" | "Ujian" | "PINTARA";
   score: number;
   max: number;
   gradedBy: "agen" | "dosen";
@@ -16,7 +16,7 @@ export interface StudentGrade {
   href: string;
 }
 
-/** Nilai terbaru mahasiswa dari tugas/ujian dan aktivitas PT-AI (RLS: milik sendiri). */
+/** Nilai terbaru mahasiswa dari tugas/ujian dan aktivitas PINTARA (RLS: milik sendiri). */
 export async function listStudentGrades(studentId: string, limit = 12): Promise<StudentGrade[]> {
   const supabase = await createClient();
   const [{ data: attempts }, { data: mastery }] = await Promise.all([
@@ -77,7 +77,7 @@ export async function listStudentGrades(studentId: string, limit = 12): Promise<
       key: `m:${m.activity_id}`,
       title: act?.title ?? "Aktivitas",
       context: unit?.title ?? "",
-      kind: "PT-AI",
+      kind: "PINTARA",
       score: Number(m.score),
       max: 100,
       gradedBy: m.evaluator_kind === "lecturer" ? "dosen" : "agen",

@@ -1,6 +1,6 @@
 <!-- @format -->
 
-# DECISIONS — PT-AI Learning Management System
+# DECISIONS — PINTARA Learning Management System
 
 Dokumen ini adalah Decision Log resmi proyek.
 
@@ -116,7 +116,7 @@ Aturan perubahan:
 
 | ID       | Pertanyaan                                                                                         | Status                                                              | Target Fase                    |
 | -------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------ |
-| OPEN-001 | Nama final aplikasi (saat ini sementara: PT-AI LMS)                                                | OPEN                                                                | Sebelum production             |
+| OPEN-001 | Nama final aplikasi (saat ini sementara: PINTARA)                                                | OPEN                                                                | Sebelum production             |
 | OPEN-002 | Detail ERD final dan data dictionary                                                               | **LOCKED** — disetujui 2026-08-11, lihat [DATABASE.md](DATABASE.md) | PHASE 4A selesai               |
 | DB-01    | Cakupan soft delete: konten akademik saja; artefak mahasiswa tidak pernah dihapus                  | **LOCKED**                                                          | 2026-08-11                     |
 | DB-02    | Nilai enum Bahasa Inggris di database, label Indonesia di aplikasi                                 | **LOCKED**                                                          | 2026-08-11                     |
@@ -182,7 +182,7 @@ Pelajaran operasional: `models.list` **berhasil meskipun project diblokir**, seh
 | NOTE-001 | `exactOptionalPropertyTypes` dan `noUncheckedIndexedAccess` berhasil diaktifkan penuh tanpa merusak dependency — LOCK-TECH-002 terpenuhi seluruhnya                                                                               | PHASE 1 | 2026-08-05 |
 | NOTE-002 | Vitest memakai Vite hanya sebagai internal test transformer; plugin dipilih `@vitejs/plugin-react-swc` karena `@vitejs/plugin-react@6` konflik peer Babel 8. Bukan pelanggaran ARCH-010/ARCH-012 (Vite bukan build tool aplikasi) | PHASE 1 | 2026-08-05 |
 | NOTE-003 | shadcn v4 style default `base-nova` memakai `@base-ui/react` (Base UI) sebagai primitive layer + preset `shadcn/tailwind.css`; kustomisasi penuh tema dilakukan PHASE 2 sesuai LOCK-TECH-011                                      | PHASE 1 | 2026-08-05 |
-| NOTE-004 | Scaffold via subfolder sementara karena npm menolak nama folder kapital `PT-AI`; nama package: `pt-ai-lms`                                                                                                                        | PHASE 1 | 2026-08-05 |
+| NOTE-004 | Scaffold via subfolder sementara karena npm menolak nama folder kapital `PINTARA`; nama package: `pt-ai-lms`                                                                                                                        | PHASE 1 | 2026-08-05 |
 | NOTE-005 | File template scaffold `AGENTS.md`, `CLAUDE.md`, `README.md`, `public/*.svg` dipertahankan tanpa modifikasi (tidak menghapus tanpa audit)                                                                                         | PHASE 1 | 2026-08-05 |
 | NOTE-006 | Tema aplikasi adalah gelap permanen (class `dark` di `<html>`, block `.dark` dihapus); reading canvas adalah scope `.reading-surface`, bukan theme switch. Light mode bukan requirement                                           | PHASE 2 | 2026-08-05 |
 | NOTE-007 | Ikon navigasi dikirim lintas batas RSC sebagai string key (`NavIconKey` di `src/lib/navigation.ts`) karena fungsi komponen tidak dapat diserialisasi dari Server ke Client Component                                              | PHASE 2 | 2026-08-05 |

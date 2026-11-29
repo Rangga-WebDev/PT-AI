@@ -315,7 +315,7 @@ describe("provenance", () => {
   });
 });
 
-describe("generator enam unit PT-AI", () => {
+describe("generator enam unit PINTARA", () => {
   const moduleId = "33333333-3333-4333-8333-333333333333";
   const sixRequest = () => ({ ...request(), moduleId });
 

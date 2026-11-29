@@ -20,7 +20,7 @@ export default async function UnitPlanPage({
   return (
     <PageContainer>
       <PageHeader
-        eyebrow="Perancang PT-AI"
+        eyebrow="Perancang PINTARA"
         title="Tinjau 6 unit AI"
         actions={
           <Link

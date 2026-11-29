@@ -1,6 +1,6 @@
 <!-- @format -->
 
-# PT-AI Learning Management System
+# PINTARA Learning Management System
 
 Learning Management System berbasis _programmed instruction_ yang mengintegrasikan AI untuk
 meningkatkan kemampuan berpikir kritis mahasiswa pada mata kuliah Pendidikan Kewarganegaraan.
@@ -194,8 +194,8 @@ Docker **tidak** diperlukan.
 ### 1. Instalasi
 
 ```bash
-git clone https://github.com/Rangga-WebDev/PT-AI.git
-cd PT-AI
+git clone https://github.com/Rangga-WebDev/PINTARA.git
+cd PINTARA
 npm install
 ```
 

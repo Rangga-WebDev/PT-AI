@@ -62,7 +62,7 @@ export default async function LecturerStudentPortfolioPage({
         hrefFor={(moduleId) =>
           `/app/lecturer/classes/${classId}/students/${studentId}/portfolio/${moduleId}`
         }
-        emptyDescription="Mahasiswa ini belum mengerjakan aktivitas PT-AI apa pun."
+        emptyDescription="Mahasiswa ini belum mengerjakan aktivitas PINTARA apa pun."
       />
     </ClassShell>
   );

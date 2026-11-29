@@ -8,7 +8,7 @@ import type { CtDimension } from "@/lib/constants/stages";
  */
 export const PTAI_CT_RUBRIC_VERSION = 1;
 
-export const PTAI_CT_RUBRIC_TITLE = "Rubrik Standar Berpikir Kritis PT-AI";
+export const PTAI_CT_RUBRIC_TITLE = "Rubrik Standar Berpikir Kritis PINTARA";
 
 export const PTAI_CT_RUBRIC_DESCRIPTION =
   "Rubrik analitik enam dimensi berpikir kritis dengan level 0–4. Nilai akhir dihitung dari level tiap kriteria dan bobotnya, bukan dari angka bebas.";
@@ -41,7 +41,7 @@ const levels = (descriptors: FiveDescriptors): RubricTemplateLevel[] => [
 ];
 
 /**
- * Sumber tunggal deskriptor PT-AI. UI, layanan pembuatan rubrik, dan pengujian
+ * Sumber tunggal deskriptor PINTARA. UI, layanan pembuatan rubrik, dan pengujian
  * membaca dari sini; tidak ada salinan deskriptor di tempat lain.
  */
 export const PTAI_CT_CRITERIA: readonly RubricTemplateCriterion[] = [

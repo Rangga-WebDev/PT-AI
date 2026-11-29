@@ -42,7 +42,7 @@ export default async function RubricsPage() {
 
       <div className="flex flex-col gap-5">
         <AnalyticsCard
-          title="Rubrik standar berpikir kritis PT-AI"
+          title="Rubrik standar berpikir kritis PINTARA"
           description="Enam dimensi dengan level 0–4 dan deskriptor baku. Dipakai apa adanya atau disesuaikan setelah dibuat."
         >
           <UseStandardRubricForm />

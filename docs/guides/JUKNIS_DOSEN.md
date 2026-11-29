@@ -1,13 +1,13 @@
 <!-- Dihasilkan dari src/content/guides. Jangan disunting langsung. -->
 <!-- Perbarui modul kontennya, lalu jalankan: npm run docs:guides -->
 
-# Panduan Penggunaan PT-AI untuk Dosen
+# Panduan Penggunaan PINTARA untuk Dosen
 
 Panduan ini mengikuti aplikasi yang berjalan sekarang. Setiap langkah menyebut menu dan tombol yang benar-benar ada di layar Anda.
 
 ## Daftar isi
 
-1. [Mengenal PT-AI](#mengenal)
+1. [Mengenal PINTARA](#mengenal)
 2. [Masuk ke aplikasi](#masuk)
 3. [Kata sandi dosen dan mahasiswa](#kata-sandi)
 4. [Membuat kelas](#membuat-kelas)
@@ -17,8 +17,8 @@ Panduan ini mengikuti aplikasi yang berjalan sekarang. Setiap langkah menyebut m
 8. [Menyiapkan kelas dari RPS atau CPMK dengan AI](#quick-setup)
 9. [Memeriksa hasil Quick Setup](#memeriksa-draf)
 10. [Menerapkan struktur pertemuan](#menerapkan-pertemuan)
-11. [Menyiapkan aktivitas PT-AI](#aktivitas-ptai)
-12. [Menggunakan rubrik standar PT-AI](#rubrik)
+11. [Menyiapkan aktivitas PINTARA](#aktivitas-ptai)
+12. [Menggunakan rubrik standar PINTARA](#rubrik)
 13. [Menerbitkan kelas](#menerbitkan-kelas)
 14. [Memantau portofolio mahasiswa](#portofolio)
 15. [Melakukan penilaian](#penilaian)
@@ -31,9 +31,9 @@ Panduan ini mengikuti aplikasi yang berjalan sekarang. Setiap langkah menyebut m
 
 <a id="mengenal"></a>
 
-## 1. Mengenal PT-AI
+## 1. Mengenal PINTARA
 
-PT-AI adalah kelas daring biasa yang di dalamnya terdapat rangkaian latihan berpikir kritis. Mahasiswa membaca materi seperti di LMS pada umumnya, lalu mengerjakan aktivitas PT-AI yang menuntut mereka menjawab lebih dahulu, memeriksa bukti, memperbaiki jawaban, dan merefleksikan cara berpikirnya.
+PINTARA adalah kelas daring biasa yang di dalamnya terdapat rangkaian latihan berpikir kritis. Mahasiswa membaca materi seperti di LMS pada umumnya, lalu mengerjakan aktivitas PINTARA yang menuntut mereka menjawab lebih dahulu, memeriksa bukti, memperbaiki jawaban, dan merefleksikan cara berpikirnya.
 
 AI berperan sebagai pendamping proses: ia memancing pertanyaan, menunjukkan bukti, dan memberi saran. Keputusan nilai tetap sepenuhnya milik Anda.
 
@@ -119,7 +119,7 @@ Setiap kelas memiliki bagian yang sama, dapat dibuka dari bilah di bawah nama ke
 - **Ringkasan** — Pintu masuk kelas, status terbit, dan jalan pintas ke bagian lain.
 - **Materi** — Bahan ajar berupa berkas, tautan, atau catatan.
 - **Pertemuan** — Susunan pertemuan beserta tujuannya.
-- **PT-AI** — Unit berpikir kritis, kasus pemantik, dan aktivitasnya.
+- **PINTARA** — Unit berpikir kritis, kasus pemantik, dan aktivitasnya.
 - **Mahasiswa** — Peserta kelas dan pintu ke portofolio mereka.
 - **Review** — Antrean pekerjaan mahasiswa yang menunggu dinilai.
 - **Progres** — Gambaran capaian kelas.
@@ -187,12 +187,12 @@ Pertemuan dibuat sebagai draf. Pertemuan yang sudah ada tidak ditimpa, dan tidak
 
 <a id="aktivitas-ptai"></a>
 
-## 11. Menyiapkan aktivitas PT-AI
+## 11. Menyiapkan aktivitas PINTARA
 
-Buka kelas, lalu pilih PT-AI. Setiap pertemuan dapat berisi unit pembelajaran, dan setiap unit memiliki enam tahap berpikir kritis yang urutannya tetap.
+Buka kelas, lalu pilih PINTARA. Setiap pertemuan dapat berisi unit pembelajaran, dan setiap unit memiliki enam tahap berpikir kritis yang urutannya tetap.
 
 1. Untuk menyusun enam unit sekaligus, siapkan satu pertemuan dan materi atau RPS yang sudah terbaca pada kelas tersebut.
-2. Di Perancang PT-AI, pilih Pertemuan tujuan dan Materi sumber pada bagian Enam unit dengan AI. Isi Fokus tambahan bila diperlukan, lalu tekan Buat 6 unit dengan AI.
+2. Di Perancang PINTARA, pilih Pertemuan tujuan dan Materi sumber pada bagian Enam unit dengan AI. Isi Fokus tambahan bila diperlukan, lalu tekan Buat 6 unit dengan AI.
 3. Tinjau tujuan, kutipan sumber, kasus, dan enam aktivitas pada setiap unit. Kasus hipotetis adalah usulan latihan, bukan peristiwa yang dinyatakan benar oleh sumber.
 4. Sunting bagian yang perlu diperbaiki, lalu tekan Simpan perubahan. Centang Saya sudah meninjau keenam unit dan kasusnya, kemudian tekan Setujui dan buat 6 unit.
 5. Buka struktur kelas untuk memeriksa keenam unit baru. Lengkapi sumber terkurasi dan rubrik sebelum menerbitkan aktivitas dan unit melalui kendali yang tersedia.
@@ -208,11 +208,11 @@ Alur yang dijalani mahasiswa selalu sama: membaca kasus, menulis respons awal, b
 
 <a id="rubrik"></a>
 
-## 12. Menggunakan rubrik standar PT-AI
+## 12. Menggunakan rubrik standar PINTARA
 
 1. Buka menu Rubrik.
-2. Pada bagian Rubrik standar berpikir kritis PT-AI, tekan Gunakan template PT-AI.
-3. Buka kelas, pilih PT-AI, lalu buka unit yang bersangkutan.
+2. Pada bagian Rubrik standar berpikir kritis PINTARA, tekan Gunakan template PINTARA.
+3. Buka kelas, pilih PINTARA, lalu buka unit yang bersangkutan.
 4. Pada aktivitas yang ingin dinilai, pilih rubrik tersebut lalu tekan Simpan rubrik.
 
 Rubrik standar memuat enam dimensi berpikir kritis: Interpretasi, Analisis, Evaluasi, Inferensi, Eksplanasi, dan Regulasi diri. Setiap dimensi memiliki lima tingkat.
@@ -249,7 +249,7 @@ Setelah diterbitkan, mahasiswa yang sudah terdaftar dapat membuka kelas. Bila pe
 
 Portofolio dapat memuat respons awal, bantuan AI yang diterima, verifikasi sumber, revisi beserta alasannya, refleksi, umpan balik Anda, dan hasil ketuntasan — sejauh mahasiswa sudah mengerjakannya.
 
-> **Catatan.** Portofolio terbentuk sendiri dari proses PT-AI. Anda tidak perlu meminta mahasiswa mengunggah portofolio terpisah.
+> **Catatan.** Portofolio terbentuk sendiri dari proses PINTARA. Anda tidak perlu meminta mahasiswa mengunggah portofolio terpisah.
 
 
 <a id="penilaian"></a>
