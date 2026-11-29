@@ -19,6 +19,7 @@ import { requireLecturerOfClass, requireRoleOrThrow } from "@/lib/supabase/auth"
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/types";
 import { EXAM_QUESTION_MESSAGE, generateExamQuestions } from "@/server/ai/exam-questions";
+import { recordDeletedAgentQuestion } from "@/server/exams/self-agent";
 
 const lecturerBase = (classId: string) => `/app/lecturer/classes/${classId}/exams`;
 const studentBase = (classId: string) => `/app/student/classes/${classId}/exams`;
@@ -102,7 +103,7 @@ export async function createExamAction(_prev: FormState, formData: FormData): Pr
       refresh(classId, data.id);
       return {
         ok: true,
-        message: r.ok ? `Sesi dibuat dengan ${r.count} soal dari "${r.title}".` : `Sesi dibuat, tetapi soal gagal dibuat: ${r.error}`,
+        message: r.ok ? `Sesi dibuat dengan ${r.count} soal dari "${r.title}" (${r.engine === "mandiri" ? "agen mandiri" : "Gemini"}). ${r.note}`.trim() : `Sesi dibuat, tetapi soal gagal dibuat: ${r.error}`,
         redirectTo: target,
       };
     }
@@ -248,6 +249,7 @@ export async function deleteQuestionAction(_prev: FormState, formData: FormData)
   try {
     const { exam, supabase } = await loadOwnedExam(formData);
     const questionId = z.string().uuid().parse(formData.get("questionId"));
+    await recordDeletedAgentQuestion(supabase, exam.class_id, questionId);
     const { error } = await supabase.from("exam_questions").delete().eq("id", questionId).eq("exam_id", exam.id);
     if (error) return fail(error);
     refresh(exam.class_id, exam.id);
@@ -266,6 +268,7 @@ const generationSchema = z
     adjustDuration: z.boolean(),
     points: z.coerce.number().positive().max(100),
     essayPoints: z.coerce.number().positive().max(100),
+    engine: z.enum(["auto", "mandiri"]),
   })
   .refine((v) => v.multipleChoice + v.essay > 0, { message: "Minimal satu soal.", path: ["multipleChoice"] });
 
@@ -278,6 +281,7 @@ function readGeneration(formData: FormData) {
     adjustDuration: formData.get("adjustDuration") === "on",
     points: formData.get("points") || 1,
     essayPoints: formData.get("essayPoints") || 10,
+    engine: formData.get("engine") === "mandiri" ? "mandiri" : "auto",
   });
 }
 
@@ -289,13 +293,15 @@ async function generateInto(
   supabase: Awaited<ReturnType<typeof createClient>>,
   exam: { id: string; class_id: string },
   input: z.infer<typeof generationSchema>,
-): Promise<{ ok: true; count: number; title: string } | { ok: false; error: string }> {
+): Promise<{ ok: true; count: number; title: string; engine: "gemini" | "mandiri"; note: string } | { ok: false; error: string }> {
   const result = await generateExamQuestions({
     classId: exam.class_id,
     resourceId: input.resourceId,
     multipleChoice: input.multipleChoice,
     essay: input.essay,
     instruction: input.instruction,
+    engine: input.engine,
+    examId: exam.id,
   });
   if (!result.ok)
     return { ok: false, error: `${EXAM_QUESTION_MESSAGE[result.reason]}${result.detail ? ` (${result.detail})` : ""}` };
@@ -320,6 +326,8 @@ async function generateInto(
       question_id: row.id,
       correct_option: q.kind === "pilihan_ganda" ? q.correctOption : null,
       guidance: q.kind === "pilihan_ganda" ? q.explanation : q.guidance,
+      generator: result.model,
+      generator_meta: q.meta ?? null,
     });
     if (keyError) return { ok: false, error: "Kunci jawaban gagal disimpan." };
   }
@@ -335,7 +343,7 @@ async function generateInto(
     update.duration_minutes = suggestDuration(counts);
   }
   await supabase.from("exams").update(update).eq("id", exam.id);
-  return { ok: true, count: mixed.length, title: result.resourceTitle };
+  return { ok: true, count: mixed.length, title: result.resourceTitle, engine: result.engine, note: result.note ?? "" };
 }
 
 export async function generateQuestionsAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -348,7 +356,7 @@ export async function generateQuestionsAction(_prev: FormState, formData: FormDa
     refresh(exam.class_id, exam.id);
     return {
       ok: true,
-      message: `${r.count} soal dibuat AI dari "${r.title}", pilihan ganda dan uraian dicampur acak. Periksa sebelum menerbitkan.`,
+      message: `${r.count} soal dibuat ${r.engine === "mandiri" ? "agen mandiri" : "Gemini"} dari "${r.title}", pilihan ganda dan uraian dicampur acak. ${r.note} Periksa sebelum menerbitkan; soal yang Anda hapus menjadi bahan belajar agen.`.replace(/\s+/g, " "),
     };
   } catch (error) {
     return fail(error);

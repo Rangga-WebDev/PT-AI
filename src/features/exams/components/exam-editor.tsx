@@ -72,6 +72,16 @@ export function GenerateQuestionsForm({
             <Input id="essayPoints" name="essayPoints" type="number" min={0.5} step={0.5} max={100} defaultValue={10} />
           </div>
           <div className="flex flex-col gap-2 md:col-span-4">
+            <Label htmlFor="engine">Penyusun soal</Label>
+            <select id="engine" name="engine" className={SELECT_CLASS} defaultValue="auto">
+              <option value="auto">Gemini, beralih ke agen mandiri bila gagal</option>
+              <option value="mandiri">Agen mandiri saja (tanpa layanan AI luar)</option>
+            </select>
+            <p className="text-xs text-muted-foreground">
+              Agen mandiri mempelajari semua modul di kelas ini dan belajar dari soal yang Anda pertahankan atau hapus.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 md:col-span-4">
             <Label htmlFor="instruction">Arahan tambahan (opsional)</Label>
             <Textarea
               id="instruction"

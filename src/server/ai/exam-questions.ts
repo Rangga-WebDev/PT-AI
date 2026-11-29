@@ -9,6 +9,9 @@ import {
 } from "@/lib/exams/exams";
 import { requireLecturerOfClass } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
+import type { AgentMeta } from "@/lib/exams/self-agent";
+import { SELF_AGENT_MODEL } from "@/lib/exams/self-agent";
+import { runSelfAgent } from "@/server/exams/self-agent";
 import { extractMaterial } from "@/server/services/material-extraction";
 
 import { CHAT_MODEL, getProvider } from "./provider";
@@ -34,6 +37,7 @@ export type ExamQuestionFailure =
   | "extraction_failed"
   | "provider_error"
   | "quota"
+  | "self_insufficient"
   | "invalid_output";
 
 export const EXAM_QUESTION_MESSAGE: Record<ExamQuestionFailure, string> = {
@@ -43,6 +47,8 @@ export const EXAM_QUESTION_MESSAGE: Record<ExamQuestionFailure, string> = {
   extraction_failed: "Isi modul tidak dapat dibaca (mungkin hasil pindai/gambar). Unggah ulang dalam Word, PowerPoint, atau PDF berteks.",
   provider_error: "Layanan AI sedang tidak dapat dihubungi. Coba lagi beberapa saat.",
   quota: "Kuota Gemini per menit/hari sedang habis. Tunggu satu menit lalu coba lagi, atau aktifkan billing di Google AI Studio.",
+  self_insufficient:
+    "Isi modul terlalu sedikit untuk dipelajari agen mandiri (perlu kalimat lengkap, definisi, dan istilah yang berulang). Unggah modul yang lebih lengkap atau kurangi jumlah soal.",
   invalid_output: "Keluaran AI tidak sesuai format sehingga tidak disimpan. Silakan coba lagi.",
 };
 
@@ -52,8 +58,18 @@ export async function generateExamQuestions(request: {
   multipleChoice: number;
   essay: number;
   instruction?: string | undefined;
+  /** "mandiri": hanya agen mandiri; "auto": Gemini, beralih ke agen mandiri bila gagal. */
+  engine?: "auto" | "mandiri" | undefined;
+  examId?: string | undefined;
 }): Promise<
-  | { ok: true; questions: GeneratedQuestion[]; model: string; resourceTitle: string }
+  | {
+      ok: true;
+      questions: Array<GeneratedQuestion & { meta?: AgentMeta }>;
+      model: string;
+      resourceTitle: string;
+      engine: "gemini" | "mandiri";
+      note?: string;
+    }
   | { ok: false; reason: ExamQuestionFailure; detail?: string }
 > {
   try {
@@ -82,6 +98,38 @@ export async function generateExamQuestions(request: {
   if (source.extraction_status !== "succeeded" || !source.extracted_text?.trim()) {
     return { ok: false, reason: source.extraction_status === "pending" ? "extraction_pending" : "extraction_failed" };
   }
+
+  const doc = source;
+  const runSelf = async (note?: string) => {
+    const self = await runSelfAgent(supabase, {
+      classId: request.classId,
+      source: { id: doc.id, title: doc.title, text: doc.extracted_text ?? "" },
+      multipleChoice: request.multipleChoice,
+      essay: request.essay,
+      instruction: request.instruction,
+      examId: request.examId,
+    });
+    if (self.questions.length === 0) return { ok: false as const, reason: "self_insufficient" as const };
+    const learned = `Agen mandiri mempelajari ${self.summary.modules} modul mata kuliah (${self.summary.concepts} konsep, ${self.summary.definitions} definisi)${self.summary.topConcepts.length ? `; konsep utama: ${self.summary.topConcepts.slice(0, 5).join(", ")}` : ""}.`;
+    return {
+      ok: true as const,
+      questions: self.questions,
+      model: SELF_AGENT_MODEL,
+      resourceTitle: doc.title,
+      engine: "mandiri" as const,
+      note: [
+        note,
+        learned,
+        self.questions.length < request.multipleChoice + request.essay
+          ? `Modul hanya cukup untuk ${self.questions.length} soal berbeda tanpa mengulang kalimat yang sama; unggah modul yang lebih lengkap untuk soal lebih banyak.`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    };
+  };
+
+  if (request.engine === "mandiri") return runSelf();
 
   const text = source.extracted_text.slice(0, MAX_SOURCE_CHARS);
   const prompt = [
@@ -138,7 +186,7 @@ export async function generateExamQuestions(request: {
     }
   }
   if (lastStatus !== null || !output) {
-    return { ok: false, reason: lastStatus === 429 ? "quota" : "provider_error", detail: lastStatus ? `kode ${lastStatus}` : lastMessage.slice(0, 120) };
+    return runSelf(`Gemini tidak tersedia (${lastStatus ? `kode ${lastStatus}` : "tidak terhubung"}), soal disusun agen mandiri.`);
   }
 
   try {
@@ -151,9 +199,9 @@ export async function generateExamQuestions(request: {
       return typeof idx === "number" && idx >= 0 && idx < options.length;
     });
     const parsed = generatedQuestionsSchema.safeParse({ questions: cleaned });
-    if (!parsed.success) return { ok: false, reason: "invalid_output" };
-    return { ok: true, questions: parsed.data.questions, model: CHAT_MODEL, resourceTitle: source.title };
+    if (!parsed.success) return runSelf("Keluaran Gemini tidak sesuai format, soal disusun agen mandiri.");
+    return { ok: true, questions: parsed.data.questions, model: CHAT_MODEL, resourceTitle: source.title, engine: "gemini" };
   } catch {
-    return { ok: false, reason: "invalid_output" };
+    return runSelf("Keluaran Gemini tidak sesuai format, soal disusun agen mandiri.");
   }
 }

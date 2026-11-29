@@ -1735,20 +1735,56 @@ export type Database = {
       exam_answer_keys: {
         Row: {
           correct_option: number | null;
+          generator: string | null;
+          generator_meta: Json | null;
           guidance: string;
           question_id: string;
         };
         Insert: {
           correct_option?: number | null;
+          generator?: string | null;
+          generator_meta?: Json | null;
           guidance?: string;
           question_id: string;
         };
         Update: {
           correct_option?: number | null;
+          generator?: string | null;
+          generator_meta?: Json | null;
           guidance?: string;
           question_id?: string;
         };
         Relationships: [{ foreignKeyName: "exam_answer_keys_question_id_fkey"; columns: ["question_id"]; isOneToOne: true; referencedRelation: "exam_questions"; referencedColumns: ["id"] }];
+      };
+      exam_agent_feedback: {
+        Row: {
+          class_id: string;
+          created_at: string;
+          created_by: string;
+          id: string;
+          pattern: string;
+          signal: number;
+          term: string | null;
+        };
+        Insert: {
+          class_id: string;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          pattern: string;
+          signal: number;
+          term?: string | null;
+        };
+        Update: {
+          class_id?: string;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          pattern?: string;
+          signal?: number;
+          term?: string | null;
+        };
+        Relationships: [];
       };
       exam_attempts: {
         Row: {
