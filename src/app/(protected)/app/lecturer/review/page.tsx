@@ -11,6 +11,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { BulkAiReview } from "@/features/assessment/components/bulk-ai-review";
 import { requireLecturerAccess } from "@/lib/supabase/auth";
+import { autoAssessAttempts } from "@/server/assessment/auto-assess";
 import {
   listPendingAssessments,
   listReviewQueue,
@@ -21,7 +22,8 @@ export const metadata: Metadata = {
 };
 
 export default async function LecturerReviewPage() {
-  await requireLecturerAccess();
+  const lecturer = await requireLecturerAccess();
+  await autoAssessAttempts(lecturer.id, {});
   const [queue, pending] = await Promise.all([
     listReviewQueue(),
     listPendingAssessments(),

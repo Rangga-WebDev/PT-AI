@@ -110,3 +110,30 @@ export function gradeEssay(input: {
   ].filter(Boolean);
   return { score, ratio, feedback: notes.join(" ") };
 }
+
+/**
+ * Penilaian respons terbuka PT-AI (kasus, argumen). Pedoman rubrik bersifat
+ * umum, sehingga bobot lebih besar diberikan pada relevansi terhadap soal,
+ * penalaran, dan kedalaman; cakupan pedoman tetap dihitung.
+ */
+export function gradeOpenResponse(input: { answer: string; prompt: string; guidance: string }): {
+  ratio: number;
+  feedback: string;
+} {
+  const base = gradeEssay({ ...input, points: 1 });
+  const answerStems = contentStems(input.answer ?? "");
+  if (answerStems.length < 8) return { ratio: 0, feedback: base.feedback };
+  const answerSet = new Set(answerStems);
+  const promptStems = [...new Set(contentStems(input.prompt))];
+  const relevance = promptStems.length
+    ? Math.min(1, promptStems.filter((s) => answerSet.has(s)).length / Math.max(3, promptStems.length * 0.35))
+    : 0.6;
+  const lower = (input.answer ?? "").toLowerCase();
+  const reasoning = REASONING.filter((r) => r.re.test(lower)).length / REASONING.length;
+  const depth = Math.min(1, answerStems.length / 45);
+  const ratio = Math.max(0, Math.min(1, 0.3 * relevance + 0.3 * reasoning + 0.2 * depth + 0.2 * Math.sqrt(base.ratio)));
+  return {
+    ratio,
+    feedback: `Relevansi ${Math.round(relevance * 100)}%, penalaran ${Math.round(reasoning * 100)}%, kedalaman ${Math.round(depth * 100)}%. ${base.feedback}`,
+  };
+}

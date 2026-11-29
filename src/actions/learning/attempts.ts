@@ -15,6 +15,7 @@ import {
   composeCerNarrative,
   submitCerSchema,
 } from "@/lib/validation/cer";
+import { autoAssessAttempts } from "@/server/assessment/auto-assess";
 import { recordLearningEvent } from "@/server/analytics/events";
 import { isUniqueViolation } from "@/server/repositories/shared";
 
@@ -190,6 +191,9 @@ export async function submitAttemptAction(
       eventType: "attempt_submitted",
       payload: { contentLength: parsed.data.content.length },
     });
+
+    // Agen penilai langsung memberi nilai; dosen dapat meninjau dan menimpanya.
+    await autoAssessAttempts(student.id, { attemptId: inserted.id });
 
     revalidatePath("/app/student/progress");
     return { ok: true, baselineId: inserted.id };

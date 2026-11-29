@@ -26,6 +26,7 @@ import {
   listFidelityRecords,
   summarizeClassEvents,
 } from "@/server/repositories/analytics";
+import { autoAssessAttempts } from "@/server/assessment/auto-assess";
 import { listPendingAssessments } from "@/server/repositories/attempts";
 import { getClassDetail } from "@/server/repositories/classes";
 
@@ -34,7 +35,9 @@ export default async function ClassAnalyticsPage({
 }: PageProps<"/app/lecturer/classes/[classId]/analytics">) {
   const { classId } = await params;
 
-  await requireLecturerOfClass(classId);
+  const lecturer = await requireLecturerOfClass(classId);
+  // Respons yang belum punya keputusan dinilai agen lebih dulu.
+  await autoAssessAttempts(lecturer.id, { classId });
 
   const [classItem, snapshot, events, fidelity, observations, pending] =
     await Promise.all([
@@ -65,8 +68,8 @@ export default async function ClassAnalyticsPage({
       <div className="mb-6 flex flex-wrap items-baseline justify-between gap-3 border-y border-border py-4">
         <p className="text-sm">
           {pendingHere > 0
-            ? `${pendingHere} respons mahasiswa menunggu penilaian dan persetujuan Anda.`
-            : "Tidak ada respons yang menunggu penilaian. \"Belum dinilai\" juga mencakup mahasiswa yang belum mengirim respons."}
+            ? `Semua respons sudah dinilai otomatis oleh agen. ${pendingHere} di antaranya belum Anda tinjau; Anda dapat menyetujui atau mengubah nilainya.`
+            : "Semua respons sudah ditinjau. \"Belum dinilai\" berarti mahasiswa belum mengirim respons."}
         </p>
         <Link href="/app/lecturer/review" className="text-sm font-medium underline underline-offset-4">
           Buka antrean review →
