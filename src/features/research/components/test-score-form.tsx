@@ -16,11 +16,14 @@ import {
   FieldError,
   InlineAction,
 } from "@/features/administration/components/action-form";
+import { gradeWithValidator } from "@/lib/assessment/validator-grader";
 import {
   GROUPS,
   ITEMS,
+  PASSAGES,
   scoreSheet,
   type SheetMarks,
+  type TestSet,
 } from "@/lib/research/critical-thinking-test";
 
 const SELECT_CLASS =
@@ -33,6 +36,26 @@ const EMPTY: SheetMarks = Object.fromEntries(
 export function TestScoreForm() {
   const [marks, setMarks] = useState<SheetMarks>(EMPTY);
   const scored = useMemo(() => scoreSheet(marks), [marks]);
+  const [testSet, setTestSet] = useState<TestSet>("A");
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [suggested, setSuggested] = useState<Record<number, string>>({});
+
+  /** Agen validator: menandai unsur U1–U4 dari jawaban yang ditempel; penilai tetap memeriksa. */
+  function suggest(no: number, answer: string) {
+    setAnswers((prev) => ({ ...prev, [no]: answer }));
+    const item = ITEMS.find((i) => i.no === no)!;
+    const passage = PASSAGES.find((p) => p.no === item.passage);
+    if (!answer.trim()) {
+      setSuggested((prev) => ({ ...prev, [no]: "" }));
+      return;
+    }
+    const g = gradeWithValidator({ answer, skill: item.skill, sourceText: passage?.text[testSet] });
+    setMarks((prev) => ({
+      ...prev,
+      [String(no)]: { u: g.elements.map((e) => e.met) as [boolean, boolean, boolean, boolean], blank: g.blank },
+    }));
+    setSuggested((prev) => ({ ...prev, [no]: g.feedback }));
+  }
 
   function toggle(no: number, k: number | "blank") {
     setMarks((prev) => {
@@ -52,7 +75,13 @@ export function TestScoreForm() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="flex flex-col gap-2">
               <Label htmlFor="testSet">Perangkat</Label>
-              <select id="testSet" name="testSet" defaultValue="A" className={SELECT_CLASS}>
+              <select
+                id="testSet"
+                name="testSet"
+                value={testSet}
+                onChange={(e) => setTestSet(e.target.value as TestSet)}
+                className={SELECT_CLASS}
+              >
                 <option value="A">A — Pratest</option>
                 <option value="B">B — Pascates</option>
               </select>
@@ -133,6 +162,23 @@ export function TestScoreForm() {
                             </li>
                           ))}
                         </ul>
+                        <details className="mt-2">
+                          <summary className="cursor-pointer text-xs text-muted-foreground">
+                            Tempel jawaban mahasiswa untuk saran agen validator
+                          </summary>
+                          <Textarea
+                            aria-label={`Jawaban butir ${item.no}`}
+                            rows={3}
+                            className="mt-2"
+                            value={answers[item.no] ?? ""}
+                            onChange={(e) => suggest(item.no, e.target.value)}
+                          />
+                          {suggested[item.no] ? (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              Saran agen: {suggested[item.no]} Periksa dan ubah centang bila perlu.
+                            </p>
+                          ) : null}
+                        </details>
                       </td>
                       <td className="px-3 py-2 text-center">
                         <input

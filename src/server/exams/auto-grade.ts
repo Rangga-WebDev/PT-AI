@@ -2,6 +2,7 @@
 
 import "server-only";
 
+import { gradeWithValidator, skillFromPrompt } from "@/lib/assessment/validator-grader";
 import { gradeEssay } from "@/lib/exams/essay-grader";
 import { withAuditedAdmin } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/types";
@@ -43,9 +44,13 @@ export async function autoGradeExam(examId: string, actorId: string, attemptId?:
           const scores: Record<string, number> = {};
           const feedback: Record<string, string> = {};
           for (const q of essays) {
-            const g = gradeEssay({ answer: answers[q.id] ?? "", points: q.points, prompt: q.prompt, guidance: q.guidance });
-            scores[q.id] = g.score;
-            feedback[q.id] = g.feedback;
+            const answer = answers[q.id] ?? "";
+            const g = gradeEssay({ answer, points: q.points, prompt: q.prompt, guidance: q.guidance });
+            // Fokus validator (Instrumen 1): 70% unsur keterampilan, 30% cakupan pedoman soal.
+            const v = gradeWithValidator({ answer, skill: skillFromPrompt(q.prompt) });
+            const ratio = v.blank ? 0 : 0.7 * (v.itemScore / 4) + 0.3 * g.ratio;
+            scores[q.id] = Math.round(ratio * q.points * 2) / 2;
+            feedback[q.id] = `${v.feedback} ${g.feedback}`;
           }
           await admin
             .from("exam_attempts")

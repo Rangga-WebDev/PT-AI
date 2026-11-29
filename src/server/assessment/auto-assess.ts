@@ -5,6 +5,7 @@ import "server-only";
 import { proposeOutcome } from "@/lib/assessment/bulk-review";
 import { scoreRubric, type ScorableCriterion } from "@/lib/assessment/rubric-scoring";
 import type { CtDimension } from "@/lib/constants/stages";
+import { gradeWithValidator, skillFromKey, skillFromPrompt } from "@/lib/assessment/validator-grader";
 import { gradeOpenResponse } from "@/lib/exams/essay-grader";
 import { withAuditedAdmin } from "@/lib/supabase/admin";
 
@@ -17,6 +18,7 @@ type AttemptRow = {
   content: string;
   activities: {
     prompt: string;
+    learning_stages: { stage_key: string } | null;
     rubric_id: string | null;
     mastery_threshold: number | null;
     rubrics: {
@@ -51,7 +53,7 @@ export async function autoAssessAttempts(
              activities!inner(
                prompt, rubric_id, mastery_threshold,
                rubrics(rubric_criteria(id, description, dimension, weight, rubric_levels(score, descriptor))),
-               learning_stages!inner(learning_units!inner(modules!inner(class_id)))
+               learning_stages!inner(stage_key, learning_units!inner(modules!inner(class_id)))
              )`,
           )
           .eq("is_baseline", true)
@@ -87,7 +89,11 @@ export async function autoAssessAttempts(
             : "1. Menjawab pertanyaan secara langsung.\n2. Memberi alasan yang didukung bukti.\n3. Memberi contoh nyata.\n4. Menyimpulkan secara konsisten.";
           const overall = gradeOpenResponse({ answer: a.content, prompt: a.activities.prompt, guidance });
 
-          let score = Math.round(overall.ratio * 100);
+          // Fokus penilaian: unsur U1–U4 Instrumen 1 (validator) untuk keterampilan tahap ini,
+          // ditambah relevansi isi jawaban terhadap soal.
+          const skill = skillFromKey(a.activities.learning_stages?.stage_key) ?? skillFromPrompt(a.activities.prompt);
+          const validator = gradeWithValidator({ answer: a.content, skill });
+          let score = Math.round(0.75 * validator.percent + 0.25 * overall.ratio * 100);
           const criteriaScores: Record<string, number> = {};
           if (criteria.length) {
             const scorable: ScorableCriterion[] = criteria.map((c) => ({
@@ -97,12 +103,9 @@ export async function autoAssessAttempts(
               levels: c.rubric_levels.map((l) => ({ score: Number(l.score) })),
             }));
             for (const c of criteria) {
-              const per = gradeOpenResponse({
-                answer: a.content,
-                prompt: a.activities.prompt,
-                guidance: `1. ${c.description}\n2. ${c.rubric_levels.map((l) => l.descriptor).join(" ")}`,
-              });
-              const ratio = overall.ratio === 0 ? 0 : 0.5 * overall.ratio + 0.5 * per.ratio;
+              const dimSkill = skillFromKey(c.dimension) ?? skill;
+              const per = dimSkill === skill ? validator : gradeWithValidator({ answer: a.content, skill: dimSkill });
+              const ratio = per.blank ? 0 : 0.75 * (per.itemScore / 4) + 0.25 * overall.ratio;
               const levels = [...c.rubric_levels].map((l) => Number(l.score)).sort((x, y) => x - y);
               criteriaScores[c.id] = levels[Math.min(levels.length - 1, Math.round(ratio * (levels.length - 1)))] ?? 0;
             }
