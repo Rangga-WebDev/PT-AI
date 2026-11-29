@@ -297,7 +297,8 @@ async function generateInto(
     essay: input.essay,
     instruction: input.instruction,
   });
-  if (!result.ok) return { ok: false, error: EXAM_QUESTION_MESSAGE[result.reason] };
+  if (!result.ok)
+    return { ok: false, error: `${EXAM_QUESTION_MESSAGE[result.reason]}${result.detail ? ` (${result.detail})` : ""}` };
 
   const mixed = shuffle(result.questions, `${exam.id}:${Date.now()}`);
   let position = await nextPosition(supabase, exam.id);

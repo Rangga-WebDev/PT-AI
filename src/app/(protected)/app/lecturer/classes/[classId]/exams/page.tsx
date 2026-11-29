@@ -12,6 +12,9 @@ import { requireLecturerOfClass } from "@/lib/supabase/auth";
 import { getClassDetail } from "@/server/repositories/classes";
 import { listClassExams, listExtractedMaterials } from "@/server/repositories/exams";
 
+// Pembuatan soal AI dapat memakan waktu lebih lama dari batas bawaan.
+export const maxDuration = 60;
+
 export default async function LecturerExamsPage({ params }: PageProps<"/app/lecturer/classes/[classId]/exams">) {
   const { classId } = await params;
   await requireLecturerOfClass(classId);

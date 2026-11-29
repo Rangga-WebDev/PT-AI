@@ -28,6 +28,9 @@ import {
 const TH = "px-3 py-2 text-left font-medium";
 const TD = "px-3 py-2";
 
+// Pembuatan soal AI dapat memakan waktu lebih lama dari batas bawaan.
+export const maxDuration = 60;
+
 export default async function LecturerExamDetailPage({
   params,
 }: PageProps<"/app/lecturer/classes/[classId]/exams/[examId]">) {

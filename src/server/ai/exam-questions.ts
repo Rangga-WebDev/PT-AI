@@ -14,7 +14,7 @@ import { extractMaterial } from "@/server/services/material-extraction";
 import { CHAT_MODEL, getProvider } from "./provider";
 
 export const EXAM_PROMPT_VERSION = 1;
-const MAX_SOURCE_CHARS = 60000;
+const MAX_SOURCE_CHARS = 30000;
 
 export const EXAM_SYSTEM_INSTRUCTION = `Anda adalah penyusun soal untuk mata kuliah Pendidikan Kewarganegaraan dan Pendidikan Pancasila di perguruan tinggi Indonesia.
 Tugas Anda menyusun soal yang mengukur pemahaman dan kemampuan berpikir kritis berdasarkan ISI DOKUMEN yang diberikan dosen.
@@ -33,6 +33,7 @@ export type ExamQuestionFailure =
   | "extraction_pending"
   | "extraction_failed"
   | "provider_error"
+  | "quota"
   | "invalid_output";
 
 export const EXAM_QUESTION_MESSAGE: Record<ExamQuestionFailure, string> = {
@@ -41,6 +42,7 @@ export const EXAM_QUESTION_MESSAGE: Record<ExamQuestionFailure, string> = {
   extraction_pending: "Isi materi belum selesai dibaca sistem. Coba lagi sebentar lagi.",
   extraction_failed: "Isi modul tidak dapat dibaca (mungkin hasil pindai/gambar). Unggah ulang dalam Word, PowerPoint, atau PDF berteks.",
   provider_error: "Layanan AI sedang tidak dapat dihubungi. Coba lagi beberapa saat.",
+  quota: "Kuota Gemini per menit/hari sedang habis. Tunggu satu menit lalu coba lagi, atau aktifkan billing di Google AI Studio.",
   invalid_output: "Keluaran AI tidak sesuai format sehingga tidak disimpan. Silakan coba lagi.",
 };
 
@@ -52,7 +54,7 @@ export async function generateExamQuestions(request: {
   instruction?: string | undefined;
 }): Promise<
   | { ok: true; questions: GeneratedQuestion[]; model: string; resourceTitle: string }
-  | { ok: false; reason: ExamQuestionFailure }
+  | { ok: false; reason: ExamQuestionFailure; detail?: string }
 > {
   try {
     await requireLecturerOfClass(request.classId);
@@ -95,19 +97,48 @@ export async function generateExamQuestions(request: {
     .join("\n");
 
   let output: string;
-  try {
-    const generation = await getProvider().generateStructured({
-      systemInstruction: EXAM_SYSTEM_INSTRUCTION,
-      prompt,
-      schema: generatedQuestionsProviderSchema as never,
-    });
-    output = generation.text;
-  } catch (error) {
-    console.error("[ai] exam-questions provider", {
-      at: new Date().toISOString(),
-      message: error instanceof Error ? error.message : "unknown",
-    });
-    return { ok: false, reason: "provider_error" };
+  let lastStatus: number | null = null;
+  let lastMessage = "";
+  output = "";
+  // Gemini kadang menolak sementara (503 kelebihan beban, 429 kuota per menit):
+  // dicoba ulang dengan jeda. Bila skema ditolak (400), dicoba sekali tanpa skema;
+  // keluaran tetap divalidasi Zod di bawah.
+  const attempts: Array<{ withSchema: boolean; wait: number }> = [
+    { withSchema: true, wait: 0 },
+    { withSchema: true, wait: 2000 },
+    { withSchema: true, wait: 5000 },
+  ];
+  for (let i = 0; i < attempts.length; i++) {
+    const step = attempts[i]!;
+    if (step.wait) await new Promise((r) => setTimeout(r, step.wait));
+    try {
+      const generation = await getProvider().generateStructured({
+        systemInstruction: EXAM_SYSTEM_INSTRUCTION,
+        prompt: step.withSchema ? prompt : `${prompt}\n\nKembalikan JSON: {"questions":[...]} sesuai aturan di atas.`,
+        schema: (step.withSchema ? generatedQuestionsProviderSchema : undefined) as never,
+      });
+      output = generation.text;
+      lastStatus = null;
+      break;
+    } catch (error) {
+      const status = (error as { status?: unknown } | null)?.status;
+      lastStatus = typeof status === "number" ? status : null;
+      lastMessage = error instanceof Error ? error.message.slice(0, 300) : "unknown";
+      console.error("[ai] exam-questions provider", {
+        at: new Date().toISOString(),
+        attempt: i + 1,
+        status: lastStatus,
+        message: lastMessage,
+      });
+      if (lastStatus === 400 && step.withSchema && !attempts.some((a) => !a.withSchema)) {
+        attempts.push({ withSchema: false, wait: 0 });
+      } else if (lastStatus !== null && lastStatus !== 429 && lastStatus < 500 && lastStatus !== 400) {
+        break;
+      }
+    }
+  }
+  if (lastStatus !== null || !output) {
+    return { ok: false, reason: lastStatus === 429 ? "quota" : "provider_error", detail: lastStatus ? `kode ${lastStatus}` : lastMessage.slice(0, 120) };
   }
 
   try {
