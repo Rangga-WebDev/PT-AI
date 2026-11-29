@@ -48,7 +48,7 @@ export function GenerateQuestionsForm({
               {materials.map((m) => (
                 <option key={m.id} value={m.id} disabled={!m.readable}>
                   {m.title}
-                  {m.readable ? "" : ` (${m.reason ?? "isi tidak terbaca"})`}
+                  {m.reason ? ` (${m.reason})` : ""}
                 </option>
               ))}
             </select>

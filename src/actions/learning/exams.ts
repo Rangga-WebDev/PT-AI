@@ -158,7 +158,7 @@ export async function setExamStatusAction(_prev: FormState, formData: FormData):
         .from("exam_questions")
         .select("id", { count: "exact", head: true })
         .eq("exam_id", exam.id);
-      if (!count) return { error: "Tambahkan sekurang-kurangnya satu soal sebelum menerbitkan." };
+      if (!count) return { error: "Belum ada soal. Buat soal otomatis dari modul (bagian di bawah) sebelum menerbitkan." };
     }
     const { error } = await supabase
       .from("exams")

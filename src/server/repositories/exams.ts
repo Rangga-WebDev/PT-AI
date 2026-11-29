@@ -244,12 +244,12 @@ export async function countViolationsByKind(examId: string): Promise<Map<string,
 }
 
 const UNREADABLE_REASON: Record<string, string> = {
-  pending: "sedang dibaca sistem",
-  failed: "gagal dibaca, unggah ulang",
-  unsupported: "format tidak didukung; pakai PDF berteks atau Word",
+  pending: "akan dibaca otomatis",
+  failed: "akan dicoba dibaca ulang",
+  unsupported: "akan dibaca otomatis",
 };
 
-/** Semua materi kelas; yang isinya belum terbaca tetap tampil tetapi tidak bisa dipilih. */
+/** Semua berkas materi kelas; yang belum terbaca dibaca otomatis saat dipilih. */
 export async function listExtractedMaterials(
   classId: string,
 ): Promise<{ id: string; title: string; readable: boolean; reason?: string }[]> {
@@ -268,7 +268,6 @@ export async function listExtractedMaterials(
     .map((r) =>
       r.extraction_status === "succeeded"
         ? { id: r.id, title: r.title, readable: true }
-        : { id: r.id, title: r.title, readable: false, reason: UNREADABLE_REASON[r.extraction_status] ?? "isi tidak terbaca" },
-    )
-    .sort((a, b) => Number(b.readable) - Number(a.readable));
+        : { id: r.id, title: r.title, readable: true, reason: UNREADABLE_REASON[r.extraction_status] ?? "akan dibaca otomatis" },
+    );
 }

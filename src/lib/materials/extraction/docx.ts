@@ -175,3 +175,40 @@ export function extractDocxText(bytes: Uint8Array): string {
   const xml = new TextDecoder("utf-8").decode(readEntry(bytes, view, entry));
   return extractDocumentXmlText(xml);
 }
+
+const SLIDE_ENTRY = /^ppt\/slides\/slide(\d+)\.xml$/;
+const MAX_SLIDES = 500;
+
+/** Teks satu slide: setiap paragraf (`a:p`) menjadi satu baris. */
+export function extractSlideXmlText(xml: string): string {
+  const pattern = /<a:t(?:\s[^>]*)?>([\s\S]*?)<\/a:t>|<a:br\s*\/?>|<\/a:p>/g;
+  let output = "";
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(xml)) !== null) {
+    if (match[1] !== undefined) output += decodeXmlText(match[1]);
+    else output += "\n";
+  }
+  return output;
+}
+
+/**
+ * PPTX juga arsip ZIP. Hanya entri `ppt/slides/slideN.xml` yang dibaca, urut
+ * menurut nomor slide; catatan pembicara, media, dan relasi diabaikan.
+ */
+export function extractPptxText(bytes: Uint8Array): string {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const slides = readCentralDirectory(bytes, view)
+    .map((entry) => ({ entry, match: SLIDE_ENTRY.exec(entry.name) }))
+    .filter((item): item is { entry: CentralEntry; match: RegExpExecArray } => item.match !== null)
+    .sort((a, b) => Number(a.match[1]) - Number(b.match[1]))
+    .slice(0, MAX_SLIDES);
+
+  if (slides.length === 0) {
+    throw new DocxReadError("Slide tidak ditemukan di dalam berkas.");
+  }
+
+  const decoder = new TextDecoder("utf-8");
+  return slides
+    .map(({ entry, match }) => `Slide ${match[1]}\n${extractSlideXmlText(decoder.decode(readEntry(bytes, view, entry)))}`)
+    .join("\n\n");
+}

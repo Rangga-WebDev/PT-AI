@@ -9,6 +9,7 @@ import {
 } from "@/lib/exams/exams";
 import { requireLecturerOfClass } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
+import { extractMaterial } from "@/server/services/material-extraction";
 
 import { CHAT_MODEL, getProvider } from "./provider";
 
@@ -38,7 +39,7 @@ export const EXAM_QUESTION_MESSAGE: Record<ExamQuestionFailure, string> = {
   forbidden: "Anda tidak berwenang atas kelas atau materi ini.",
   resource_not_found: "Materi tidak ditemukan pada kelas ini.",
   extraction_pending: "Isi materi belum selesai dibaca sistem. Coba lagi sebentar lagi.",
-  extraction_failed: "Isi materi tidak dapat dibaca. Unggah ulang dalam PDF berteks atau Word.",
+  extraction_failed: "Isi modul tidak dapat dibaca (mungkin hasil pindai/gambar). Unggah ulang dalam Word, PowerPoint, atau PDF berteks.",
   provider_error: "Layanan AI sedang tidak dapat dihubungi. Coba lagi beberapa saat.",
   invalid_output: "Keluaran AI tidak sesuai format sehingga tidak disimpan. Silakan coba lagi.",
 };
@@ -60,14 +61,22 @@ export async function generateExamQuestions(request: {
   }
 
   const supabase = await createClient();
-  const { data: source } = await supabase
-    .from("learning_resources")
-    .select("id, title, extraction_status, extracted_text")
-    .eq("id", request.resourceId)
-    .eq("class_id", request.classId)
-    .is("deleted_at", null)
-    .maybeSingle();
+  const load = () =>
+    supabase
+      .from("learning_resources")
+      .select("id, title, extraction_status, extracted_text, storage_path")
+      .eq("id", request.resourceId)
+      .eq("class_id", request.classId)
+      .is("deleted_at", null)
+      .maybeSingle();
+  let { data: source } = await load();
   if (!source) return { ok: false, reason: "resource_not_found" };
+  // Modul yang belum terbaca (mis. PowerPoint lama) dibaca dulu secara otomatis.
+  if (source.extraction_status !== "succeeded" && source.storage_path) {
+    await extractMaterial(source.id);
+    ({ data: source } = await load());
+    if (!source) return { ok: false, reason: "resource_not_found" };
+  }
   if (source.extraction_status !== "succeeded" || !source.extracted_text?.trim()) {
     return { ok: false, reason: source.extraction_status === "pending" ? "extraction_pending" : "extraction_failed" };
   }

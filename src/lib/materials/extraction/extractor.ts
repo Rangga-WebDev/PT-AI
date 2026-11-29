@@ -1,6 +1,6 @@
 /** @format */
 
-import { extractDocxText } from "./docx";
+import { extractDocxText, extractPptxText } from "./docx";
 import { extractPdfText } from "./pdf";
 import {
   capExtractedText,
@@ -29,11 +29,14 @@ export type ExtractionOutput =
 
 const DOCX_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const PPTX_MIME =
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 
 export function isExtractableMime(mime: string): boolean {
   return (
     mime === "application/pdf" ||
     mime === DOCX_MIME ||
+    mime === PPTX_MIME ||
     mime === "text/plain" ||
     mime === "text/markdown"
   );
@@ -64,6 +67,8 @@ export async function extractDocumentText(
       pages = result.pages;
     } else if (mimeType === DOCX_MIME) {
       raw = extractDocxText(bytes);
+    } else if (mimeType === PPTX_MIME) {
+      raw = extractPptxText(bytes);
     } else {
       raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     }

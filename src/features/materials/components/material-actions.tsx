@@ -143,7 +143,6 @@ function ExtractButton({
 
   if (!material.hasFile) return null;
   if (material.extractionStatus === "succeeded") return null;
-  if (material.extractionStatus === "unsupported") return null;
 
   return (
     <Button

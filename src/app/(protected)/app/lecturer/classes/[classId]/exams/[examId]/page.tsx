@@ -81,6 +81,23 @@ export default async function LecturerExamDetailPage({
           ) : null}
         </header>
 
+        {questions.length === 0 && attempts.length === 0 ? (
+          <section
+            aria-labelledby="soal-ai-utama"
+            className="flex flex-col gap-4 rounded-xl border border-border p-5"
+          >
+            <h3 id="soal-ai-utama" className="font-heading text-h4 font-semibold">
+              Langkah berikutnya: buat soal otomatis dari modul
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              Pilih modul yang sudah Anda unggah di Materi (Word, PowerPoint, atau PDF berteks), tentukan jumlah soal, lalu
+              tekan tombol di bawah. AI menyusun soal pilihan ganda dan uraian beserta kuncinya, dicampur acak. Periksa
+              hasilnya, lalu terbitkan.
+            </p>
+            <GenerateQuestionsForm examId={exam.id} materials={materials} />
+          </section>
+        ) : null}
+
         <section aria-labelledby="hasil" className="flex flex-col gap-3">
           <h3 id="hasil" className="font-heading text-h4 font-semibold">
             Hasil pengerjaan ({attempts.length})
@@ -208,20 +225,18 @@ export default async function LecturerExamDetailPage({
 
         {attempts.length === 0 ? (
           <>
-            <section aria-labelledby="soal-ai" className="flex flex-col gap-4 border-t border-border pt-8">
-              <h3 id="soal-ai" className="font-heading text-h4 font-semibold">
-                Buat soal dari modul dengan AI
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                Agen membaca isi modul yang Anda unggah dan menyusun soal beserta kunci atau pedoman penskoran. Soal masuk
-                sebagai draf; periksa dan hapus yang kurang tepat sebelum menerbitkan.
-              </p>
-              <GenerateQuestionsForm examId={exam.id} materials={materials} />
-            </section>
+            {questions.length > 0 ? (
+              <section aria-labelledby="soal-ai" className="flex flex-col gap-4 border-t border-border pt-8">
+                <h3 id="soal-ai" className="font-heading text-h4 font-semibold">
+                  Tambah soal lagi dari modul dengan AI
+                </h3>
+                <GenerateQuestionsForm examId={exam.id} materials={materials} />
+              </section>
+            ) : null}
 
             <section aria-labelledby="soal-manual" className="flex flex-col gap-4 border-t border-border pt-8">
               <h3 id="soal-manual" className="font-heading text-h4 font-semibold">
-                Tambah soal manual
+                Tambah soal manual (opsional)
               </h3>
               <AddQuestionForm examId={exam.id} />
             </section>
