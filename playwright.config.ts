@@ -58,6 +58,8 @@ const authenticatedProjects = [
             "**/curation.spec.ts",
             "**/analytics.spec.ts",
             "**/instruments.spec.ts",
+            "**/grades.spec.ts",
+            "**/agents.spec.ts",
           ],
           use: { ...devices["Desktop Chrome"], storageState: LECTURER_STATE },
           dependencies: ["setup"],

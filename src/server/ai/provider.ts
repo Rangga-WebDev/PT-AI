@@ -5,6 +5,7 @@ import "server-only";
 import { GoogleGenAI } from "@google/genai";
 
 import { normalizeVector } from "@/lib/ai/vector";
+import type { ProviderMode } from "@/lib/agents/catalog";
 
 import { fakeProvider } from "./fake-provider";
 import type { AiProvider } from "./types";
@@ -21,6 +22,17 @@ export const EMBEDDING_MODEL = "gemini-embedding-001";
 
 /** Dikunci ke dimensi kolom source_chunks.embedding (DB-03). */
 export const EMBEDDING_DIMENSIONS = 1536;
+export const PROVIDER_TIMEOUT_MS = 30000;
+
+/** Configuration only; never claim a live provider connection was tested. */
+export function providerMode(): ProviderMode {
+  if (process.env["AI_PROVIDER_MODE"] === "fake") return "simulation";
+  return process.env["GEMINI_API_KEY"]?.trim() ? "external" : "unconfigured";
+}
+
+export function isProviderConfigured(): boolean {
+  return override !== null || providerMode() !== "unconfigured";
+}
 
 let client: GoogleGenAI | null = null;
 
@@ -45,7 +57,7 @@ function getClient(): GoogleGenAI {
 export const normalize = normalizeVector;
 
 export const geminiProvider: AiProvider = {
-  async generateStructured({ systemInstruction, prompt, schema }) {
+  async generateStructured({ systemInstruction, prompt, schema, signal }) {
     const startedAt = Date.now();
 
     const response = await getClient().models.generateContent({
@@ -55,6 +67,8 @@ export const geminiProvider: AiProvider = {
         systemInstruction,
         responseMimeType: "application/json",
         responseSchema: schema,
+        abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(PROVIDER_TIMEOUT_MS)]) : AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+        httpOptions: {timeout: PROVIDER_TIMEOUT_MS, retryOptions: {attempts: 1}},
       },
     });
 
@@ -66,7 +80,7 @@ export const geminiProvider: AiProvider = {
     };
   },
 
-  async *streamStructured({ systemInstruction, prompt, schema }) {
+  async *streamStructured({ systemInstruction, prompt, schema, signal }) {
     const stream = await getClient().models.generateContentStream({
       model: CHAT_MODEL,
       contents: prompt,
@@ -74,6 +88,8 @@ export const geminiProvider: AiProvider = {
         systemInstruction,
         responseMimeType: "application/json",
         responseSchema: schema,
+        abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(PROVIDER_TIMEOUT_MS)]) : AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+        httpOptions: {timeout: PROVIDER_TIMEOUT_MS, retryOptions: {attempts: 1}},
       },
     });
 
@@ -87,7 +103,7 @@ export const geminiProvider: AiProvider = {
     const response = await getClient().models.embedContent({
       model: EMBEDDING_MODEL,
       contents: texts,
-      config: { outputDimensionality: EMBEDDING_DIMENSIONS },
+      config: { outputDimensionality: EMBEDDING_DIMENSIONS, abortSignal: AbortSignal.timeout(10000), httpOptions: {timeout:10000,retryOptions:{attempts:1}} },
     });
 
     const embeddings = response.embeddings ?? [];

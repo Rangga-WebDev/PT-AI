@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/states/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { summarizeDimensions } from "@/lib/analytics/aggregate";
+import { formatGrade } from "@/lib/grades/recap";
 import { requireStudentAccess } from "@/lib/supabase/auth";
 import { listDimensionMeasurements } from "@/server/repositories/analytics";
 import { listStudentUnits } from "@/server/repositories/content";
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 function fmtScore(n: number) {
-  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+  return formatGrade(n);
 }
 
 export default async function StudentDashboardPage() {
@@ -114,8 +115,9 @@ export default async function StudentDashboardPage() {
             <h2 id="nilai-saya" className="font-heading text-h4 font-semibold">
               Nilai saya
             </h2>
-            <span className="text-xs text-muted-foreground">Langsung muncul setelah dinilai agen; dosen dapat meninjau.</span>
+            <Link href="/app/student/grades" className="text-sm font-medium underline underline-offset-4">Lihat semua nilai & rekap per tugas</Link>
           </div>
+          <p className="text-xs text-muted-foreground">12 nilai lengkap terbaru. Rekap lengkap juga menampilkan tugas yang belum dikerjakan atau belum selesai dinilai.</p>
           {grades.length === 0 ? (
             <EmptyState description="Belum ada nilai. Nilai muncul begitu tugas, ujian, atau respons PINTARA Anda dinilai." />
           ) : (

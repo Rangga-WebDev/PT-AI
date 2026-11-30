@@ -14,7 +14,8 @@ import { SELF_AGENT_MODEL } from "@/lib/exams/self-agent";
 import { runSelfAgent } from "@/server/exams/self-agent";
 import { extractMaterial } from "@/server/services/material-extraction";
 
-import { CHAT_MODEL, getProvider } from "./provider";
+import { CHAT_MODEL, getProvider, isProviderConfigured } from "./provider";
+import { withAiDeadline } from "./deadline";
 
 export const EXAM_PROMPT_VERSION = 1;
 const MAX_SOURCE_CHARS = 30000;
@@ -130,6 +131,7 @@ export async function generateExamQuestions(request: {
   };
 
   if (request.engine === "mandiri") return runSelf();
+  if (!isProviderConfigured()) return runSelf("Gemini belum dikonfigurasi; memakai agen mandiri.");
 
   const text = source.extracted_text.slice(0, MAX_SOURCE_CHARS);
   const prompt = [
@@ -145,49 +147,21 @@ export async function generateExamQuestions(request: {
     .join("\n");
 
   let output: string;
-  let lastStatus: number | null = null;
-  let lastMessage = "";
-  output = "";
-  // Gemini kadang menolak sementara (503 kelebihan beban, 429 kuota per menit):
-  // dicoba ulang dengan jeda. Bila skema ditolak (400), dicoba sekali tanpa skema;
-  // keluaran tetap divalidasi Zod di bawah.
-  const attempts: Array<{ withSchema: boolean; wait: number }> = [
-    { withSchema: true, wait: 0 },
-    { withSchema: true, wait: 2000 },
-    { withSchema: true, wait: 5000 },
-  ];
-  for (let i = 0; i < attempts.length; i++) {
-    const step = attempts[i]!;
-    if (step.wait) await new Promise((r) => setTimeout(r, step.wait));
-    try {
-      const generation = await getProvider().generateStructured({
-        systemInstruction: EXAM_SYSTEM_INSTRUCTION,
-        prompt: step.withSchema ? prompt : `${prompt}\n\nKembalikan JSON: {"questions":[...]} sesuai aturan di atas.`,
-        schema: (step.withSchema ? generatedQuestionsProviderSchema : undefined) as never,
-      });
-      output = generation.text;
-      lastStatus = null;
-      break;
-    } catch (error) {
-      const status = (error as { status?: unknown } | null)?.status;
-      lastStatus = typeof status === "number" ? status : null;
-      lastMessage = error instanceof Error ? error.message.slice(0, 300) : "unknown";
-      console.error("[ai] exam-questions provider", {
-        at: new Date().toISOString(),
-        attempt: i + 1,
-        status: lastStatus,
-        message: lastMessage,
-      });
-      if (lastStatus === 400 && step.withSchema && !attempts.some((a) => !a.withSchema)) {
-        attempts.push({ withSchema: false, wait: 0 });
-      } else if (lastStatus !== null && lastStatus !== 429 && lastStatus < 500 && lastStatus !== 400) {
-        break;
-      }
-    }
+  try {
+    // One bounded attempt: outages/quota no longer delay the local fallback with retries.
+    const generation = await withAiDeadline(signal => getProvider().generateStructured({
+      systemInstruction: EXAM_SYSTEM_INSTRUCTION,
+      prompt,
+      schema: generatedQuestionsProviderSchema as never,
+      signal,
+    }), 20000);
+    output = generation.text;
+  } catch {
+    // Never log provider messages containing source text or credentials.
+    console.warn("[ai] exam-questions fallback", {reason:"provider_unavailable_or_timeout"});
+    return runSelf("Gemini gagal atau melewati batas tunggu; soal disusun agen mandiri.");
   }
-  if (lastStatus !== null || !output) {
-    return runSelf(`Gemini tidak tersedia (${lastStatus ? `kode ${lastStatus}` : "tidak terhubung"}), soal disusun agen mandiri.`);
-  }
+  if (!output) return runSelf("Gemini tidak memberi hasil; soal disusun agen mandiri.");
 
   try {
     const raw = JSON.parse(output) as { questions?: Array<Record<string, unknown>> };

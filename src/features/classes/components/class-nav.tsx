@@ -25,7 +25,7 @@ export function ClassNav({
   return (
     <nav
       aria-label="Navigasi kelas"
-      className="-mx-6 overflow-x-auto border-b border-border px-6 md:mx-0 md:px-0"
+      className="-mx-4 overflow-x-auto border-b border-border px-4 md:mx-0 md:px-0"
     >
       <ul className="flex min-w-max items-center gap-1">
         {items.map((item) => {

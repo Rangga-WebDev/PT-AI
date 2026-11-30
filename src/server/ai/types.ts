@@ -12,7 +12,8 @@ export interface GenerationResult {
 export interface StructuredRequest {
   systemInstruction: string;
   prompt: string;
-  schema: Schema;
+  schema?: Schema | undefined;
+  signal?: AbortSignal | undefined;
 }
 
 export interface AiProvider {

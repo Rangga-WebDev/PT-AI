@@ -8,20 +8,19 @@ import { ClassShell } from "@/features/classes/components/class-shell";
 import { LocalDateTime } from "@/features/exams/components/exam-settings-form";
 import { studentClassNav } from "@/lib/classes/navigation";
 import { examPhase, PHASE_LABEL } from "@/lib/exams/exams";
+import { formatGrade, GRADE_STATUS_LABEL } from "@/lib/grades/recap";
 import { requireClassAccess } from "@/lib/supabase/auth";
 import { getClassDetail } from "@/server/repositories/classes";
-import { attemptTotal, examMaxScores, listClassExams, listOwnAttempts } from "@/server/repositories/exams";
+import { listClassExams } from "@/server/repositories/exams";
+import { getClassGradebook } from "@/server/repositories/gradebook";
 
 export default async function StudentExamsPage({ params }: PageProps<"/app/student/classes/[classId]/exams">) {
   const { classId } = await params;
   const user = await requireClassAccess(classId);
   const [classItem, exams] = await Promise.all([getClassDetail(classId), listClassExams(classId)]);
   if (!classItem) notFound();
-  const attempts = await listOwnAttempts(
-    user.id,
-    exams.map((e) => e.id),
-  );
-  const maxScores = await examMaxScores([...attempts.keys()]);
+  const book = await getClassGradebook(classId, { studentId: user.id });
+  const row = book.rows.find((r) => r.studentId === user.id);
   const base = `/app/student/classes/${classId}/exams`;
 
   return (
@@ -35,14 +34,12 @@ export default async function StudentExamsPage({ params }: PageProps<"/app/stude
         ) : (
           <ul className="flex flex-col">
             {exams.map((e) => {
-              const a = attempts.get(e.id);
-              const max = maxScores.get(e.id) ?? 0;
-              const status = a?.submittedAt
-                ? a.gradedBy
-                  ? `Nilai ${Number(attemptTotal(a).toFixed(1))} / ${max}`
-                  : "Sudah dikumpulkan"
-                : a
-                  ? "Sedang dikerjakan"
+              const cell = row?.cells[`e:${e.id}`];
+              const column = book.columns.find((c) => c.key === `e:${e.id}`);
+              const status = cell?.score != null
+                ? `Nilai ${formatGrade(cell.score)} / ${formatGrade(column?.max)}`
+                : cell && cell.status !== "not_started"
+                  ? GRADE_STATUS_LABEL[cell.status]
                   : PHASE_LABEL[examPhase(e)];
               return (
                 <li key={e.id} className="border-b border-border last:border-b-0">

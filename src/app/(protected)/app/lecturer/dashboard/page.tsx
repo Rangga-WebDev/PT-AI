@@ -10,7 +10,9 @@ import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/states/empty-state";
 import { buttonVariants } from "@/components/ui/button";
+import { LecturerAgentLauncher } from "@/features/agents/components/lecturer-agent-launcher";
 import { requireLecturerAccess } from "@/lib/supabase/auth";
+import { providerMode } from "@/server/ai/provider";
 import { listAiIncidents } from "@/server/repositories/analytics";
 import { listReviewQueue } from "@/server/repositories/attempts";
 import { listClassesForLecturer } from "@/server/repositories/classes";
@@ -48,6 +50,7 @@ export default async function LecturerDashboardPage() {
       />
 
       <div className="flex flex-col gap-5">
+        <LecturerAgentLauncher classes={classes} mode={providerMode()} />
         <BentoGrid>
           {classes.length === 0 ? (
             <div className="md:col-span-8 lg:col-span-12">

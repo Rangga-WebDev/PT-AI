@@ -2,127 +2,139 @@
 
 import "server-only";
 
-import { createClient } from "@/lib/supabase/server";
+import { emptyGrade, examGrade, gradeSummary, preferMastery, validScore,
+  type Gradebook, type GradebookColumn, type GradebookRow, type MasteryGrade } from "@/lib/grades/recap";
+import { requireGradebookAccess } from "@/server/grades/access";
+import { readAllRows } from "./paginated";
 
-export interface GradebookColumn {
-  key: string;
-  title: string;
-  kind: "Tugas" | "Ujian" | "PINTARA";
-  max: number;
-}
-
-export interface GradebookRow {
-  studentId: string;
-  name: string;
-  identifier: string;
-  cells: Record<string, { score: number; by: "agen" | "dosen" } | undefined>;
-  /** Rata-rata persentase dari kolom yang sudah bernilai. */
-  average: number | null;
-}
+export type { GradebookColumn, GradebookRow } from "@/lib/grades/recap";
 
 /** Daftar nilai satu kelas: mahasiswa × (tugas/ujian + aktivitas PINTARA). RLS: dosen kelas / admin. */
-export async function getClassGradebook(classId: string): Promise<{ columns: GradebookColumn[]; rows: GradebookRow[] }> {
-  const supabase = await createClient();
-  const [{ data: enrollments }, { data: exams }, { data: activities }] = await Promise.all([
-    supabase
+export async function getClassGradebook(
+  classId: string,
+  options: { allColumns?: boolean; studentId?: string } = {},
+): Promise<Gradebook> {
+  const { client: supabase, studentId } = await requireGradebookAccess(classId, options.studentId);
+  const [enrollments, exams, activities] = await Promise.all([
+    readAllRows((from, to) => {
+      let query = supabase
       .from("enrollments")
       .select("student_id, profiles!student_id(full_name, identifier)")
       .eq("class_id", classId)
-      .eq("status", "active"),
-    supabase.from("exams").select("id, title, kind, opens_at").eq("class_id", classId).neq("status", "archived").order("opens_at"),
-    supabase
+      .eq("status", "active");
+      if (studentId) query = query.eq("student_id", studentId);
+      return query.order("student_id").range(from, to);
+    }, "gradebook.enrollments"),
+    readAllRows((from, to) => supabase.from("exams").select("id, title, kind, status, opens_at")
+      .eq("class_id", classId).order("opens_at").order("id").range(from, to), "gradebook.exams"),
+    readAllRows((from, to) => supabase
       .from("activities")
-      .select("id, title, sequence, learning_stages!inner(sequence, learning_units!inner(title, modules!inner(class_id)))")
+      .select("id, title, status, sequence, learning_stages!inner(sequence, learning_units!inner(id, title, modules!inner(class_id)))")
       .eq("learning_stages.learning_units.modules.class_id", classId)
-      .is("deleted_at", null),
+      .is("deleted_at", null).order("id").range(from, to), "gradebook.activities"),
   ]);
 
-  const examIds = (exams ?? []).map((e) => e.id);
-  const activityIds = (activities ?? []).map((a) => a.id);
-  const [{ data: questions }, { data: attempts }, mastery] = await Promise.all([
-    examIds.length
-      ? supabase.from("exam_questions").select("exam_id, points").in("exam_id", examIds)
-      : Promise.resolve({ data: [] as { exam_id: string; points: number }[] }),
-    examIds.length
-      ? supabase
-          .from("exam_attempts")
-          .select("exam_id, student_id, objective_score, essay_scores, graded_by, submitted_at")
-          .in("exam_id", examIds)
-      : Promise.resolve({ data: [] as never[] }),
-    (async () => {
-      const out: { activity_id: string; student_id: string; score: number | null; evaluator_kind: string }[] = [];
-      for (let i = 0; i < activityIds.length; i += 80) {
-        const { data } = await supabase
-          .from("mastery_results")
-          .select("activity_id, student_id, score, evaluator_kind, decided_at")
-          .eq("is_final", true)
-          .in("activity_id", activityIds.slice(i, i + 80))
-          .order("decided_at", { ascending: false });
-        out.push(...(data ?? []));
-      }
-      return out;
-    })(),
+  // Semua query dibatasi kelas di server dan sesi pengguna, tanpa service role.
+  const [questions, attempts, mastery, baselines] = await Promise.all([
+    readAllRows((from, to) => supabase.from("exam_questions")
+      .select("id, exam_id, kind, points, exams!inner(class_id)")
+      .eq("exams.class_id", classId).order("id").range(from, to), "gradebook.questions"),
+    readAllRows((from, to) => {
+      let query = supabase.from("exam_attempts")
+        .select("id, exam_id, student_id, objective_score, essay_scores, graded_by, graded_at, submitted_at, exams!inner(class_id)")
+        .eq("exams.class_id", classId);
+      if (studentId) query = query.eq("student_id", studentId);
+      return query.order("id").range(from, to);
+    }, "gradebook.examAttempts"),
+    readAllRows((from, to) => {
+      let query = supabase.from("mastery_results")
+        .select("id, activity_id, student_id, score, evaluator_kind, decided_at, activities!inner(learning_stages!inner(learning_units!inner(modules!inner(class_id))))")
+        .eq("is_final", true).eq("activities.learning_stages.learning_units.modules.class_id", classId);
+      if (studentId) query = query.eq("student_id", studentId);
+      return query.order("decided_at", { ascending: false }).order("id").range(from, to);
+    }, "gradebook.mastery"),
+    readAllRows((from, to) => {
+      let query = supabase.from("attempts")
+        .select("id, activity_id, student_id, submitted_at, activities!inner(learning_stages!inner(learning_units!inner(modules!inner(class_id))))")
+        .eq("is_baseline", true).eq("activities.learning_stages.learning_units.modules.class_id", classId);
+      if (studentId) query = query.eq("student_id", studentId);
+      return query.order("id").range(from, to);
+    }, "gradebook.baselines"),
   ]);
 
-  const max = new Map<string, number>();
-  for (const q of questions ?? []) max.set(q.exam_id, (max.get(q.exam_id) ?? 0) + Number(q.points));
+  const questionsByExam = new Map<string, typeof questions>();
+  for (const q of questions) {
+    const group = questionsByExam.get(q.exam_id) ?? [];
+    group.push(q);
+    questionsByExam.set(q.exam_id, group);
+  }
 
   const columns: GradebookColumn[] = [
-    ...(exams ?? []).map((e) => ({
+    ...exams.map((e) => ({
       key: `e:${e.id}`,
       title: e.title,
       kind: (e.kind === "ujian" ? "Ujian" : "Tugas") as GradebookColumn["kind"],
-      max: max.get(e.id) ?? 0,
+      // Mahasiswa belum bisa membaca soal sebelum mulai: maksimum tidak boleh dianggap nol.
+      max: questionsByExam.has(e.id) ? questionsByExam.get(e.id)!.reduce((sum, q) => sum + Number(q.points), 0) : null,
+      studentHref: `/app/student/classes/${classId}/exams/${e.id}`,
+      lecturerHref: `/app/lecturer/classes/${classId}/exams/${e.id}`,
+      archived: e.status === "archived",
     })),
-    ...(activities ?? [])
+    ...activities
       .map((a) => {
-        const stage = a.learning_stages as unknown as { sequence: number; learning_units: { title: string } };
+        const stage = a.learning_stages;
         return { a, stage };
       })
-      .sort((x, y) => x.stage.learning_units.title.localeCompare(y.stage.learning_units.title) || x.stage.sequence - y.stage.sequence)
+      .sort((x, y) => x.stage.learning_units.title.localeCompare(y.stage.learning_units.title) || x.stage.sequence - y.stage.sequence || x.a.sequence - y.a.sequence)
       .map(({ a, stage }) => ({
         key: `a:${a.id}`,
         title: `${stage.learning_units.title} · ${a.title}`,
         kind: "PINTARA" as const,
         max: 100,
+        studentHref: `/app/student/learn/${stage.learning_units.id}`,
+        lecturerHref: `/app/lecturer/classes/${classId}/builder/units/${stage.learning_units.id}`,
+        archived: a.status === "archived",
       })),
   ];
 
-  const cells = new Map<string, { score: number; by: "agen" | "dosen" }>();
-  for (const a of attempts ?? []) {
-    if (!a.submitted_at || !a.graded_by) continue;
-    const essay = Object.values((a.essay_scores ?? {}) as Record<string, number>).reduce((n, v) => n + Number(v || 0), 0);
-    cells.set(`${a.student_id}|e:${a.exam_id}`, {
-      score: Number(a.objective_score ?? 0) + essay,
-      by: a.graded_by === "dosen" ? "dosen" : "agen",
+  const cells = new Map<string, GradebookRow["cells"][string]>();
+  for (const a of attempts) {
+    cells.set(`${a.student_id}|e:${a.exam_id}`, examGrade(questionsByExam.get(a.exam_id) ?? [], {
+      submittedAt: a.submitted_at, objectiveScore: a.objective_score,
+      essayScores: a.essay_scores, gradedBy: a.graded_by, gradedAt: a.graded_at,
+    }));
+  }
+  for (const b of baselines) {
+    cells.set(`${b.student_id}|a:${b.activity_id}`, {
+      ...emptyGrade("pending", b.submitted_at), reviewHref: `/app/lecturer/review/${b.id}`,
     });
   }
+  const latest = new Map<string, MasteryGrade>();
   for (const m of mastery) {
     const key = `${m.student_id}|a:${m.activity_id}`;
-    if (cells.has(key) || m.score === null) continue;
-    cells.set(key, { score: Number(m.score), by: m.evaluator_kind === "lecturer" ? "dosen" : "agen" });
+    if (preferMastery(m, latest.get(key))) latest.set(key, m);
+  }
+  for (const [key, m] of latest) {
+    const score = validScore(m.score, 100);
+    cells.set(key, { ...(cells.get(key) ?? emptyGrade()), score, earned: score,
+      by: m.evaluator_kind === "lecturer" ? "dosen" : "agen",
+      status: score === null ? "pending" : "graded", gradedAt: m.decided_at });
   }
 
-  const rows: GradebookRow[] = (enrollments ?? [])
+  const rows: GradebookRow[] = enrollments
     .map((e) => {
       const p = e.profiles as unknown as { full_name: string; identifier: string };
       const row: GradebookRow = { studentId: e.student_id, name: p.full_name, identifier: p.identifier, cells: {}, average: null };
-      let sum = 0;
-      let n = 0;
       for (const c of columns) {
-        const cell = cells.get(`${e.student_id}|${c.key}`);
-        row.cells[c.key] = cell;
-        if (cell && c.max > 0) {
-          sum += (cell.score / c.max) * 100;
-          n++;
-        }
+        row.cells[c.key] = cells.get(`${e.student_id}|${c.key}`) ?? emptyGrade();
       }
-      row.average = n ? sum / n : null;
+      row.average = gradeSummary(columns, row).average;
       return row;
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  // Kolom tanpa nilai sama sekali disembunyikan agar tabel tetap ringkas.
-  const used = columns.filter((c) => rows.some((r) => r.cells[c.key]));
+  // Tugas tanpa nilai tetap tampil; mode ringkas hanya jika diminta secara eksplisit.
+  if (options.allColumns !== false) return { columns, rows };
+  const used = columns.filter((c) => rows.some((r) => r.cells[c.key]?.score != null));
   return { columns: used, rows };
 }

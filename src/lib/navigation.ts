@@ -152,6 +152,7 @@ export const LECTURER_NAV: NavSection[] = [
   {
     title: "Perkakas",
     items: [
+      { label: "Agen AI", href: "/app/lecturer/agents", icon: "learning" },
       { label: "Sumber", href: "/app/lecturer/sources", icon: "sources" },
       { label: "Rubrik", href: "/app/lecturer/rubrics", icon: "settings" },
       {

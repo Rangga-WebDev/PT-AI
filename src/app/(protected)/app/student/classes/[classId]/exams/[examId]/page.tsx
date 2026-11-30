@@ -10,10 +10,11 @@ import { ExamRunner, ExamStart } from "@/features/exams/components/exam-runner";
 import { LocalDateTime } from "@/features/exams/components/exam-settings-form";
 import { studentClassNav } from "@/lib/classes/navigation";
 import { examPhase, PHASE_LABEL } from "@/lib/exams/exams";
+import { examGrade, formatGrade, gradePercent, GRADE_STATUS_LABEL } from "@/lib/grades/recap";
 import { requireClassAccess } from "@/lib/supabase/auth";
 import { getClassDetail } from "@/server/repositories/classes";
 import { autoGradeExam } from "@/server/exams/auto-grade";
-import { attemptTotal, getExam, getOwnAttempt, listExamQuestions } from "@/server/repositories/exams";
+import { getExam, getOwnAttempt, listExamQuestions } from "@/server/repositories/exams";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ function isPast(iso: string): boolean {
 }
 
 function formatScore(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+  return formatGrade(n);
 }
 
 function nowIso(): string {
@@ -50,6 +51,7 @@ export default async function StudentExamPage({ params }: PageProps<"/app/studen
   const questions = attempt ? await listExamQuestions(examId) : [];
   const maxScore = questions.reduce((n, q) => n + q.points, 0);
   const essays = questions.filter((q) => q.kind === "uraian");
+  const grade = examGrade(questions, attempt);
 
   return (
     <ClassShell classItem={classItem} items={studentClassNav(classId)} overviewHref={`/app/student/classes/${classId}`}>
@@ -74,33 +76,33 @@ export default async function StudentExamPage({ params }: PageProps<"/app/studen
             <p className="text-sm text-muted-foreground">
               Dikumpulkan <LocalDateTime iso={attempt.submittedAt} /> · pelanggaran tercatat: {attempt.violations}.
             </p>
-            {attempt.gradedBy ? (
+            <Link href={`/app/student/classes/${classId}/grades`} className="text-sm underline underline-offset-4">Lihat rekap nilai semua tugas</Link>
+            {grade.earned !== null ? (
               <div className="mt-4 flex flex-col gap-4">
                 <p className="flex items-baseline gap-3">
                   <span className="font-heading text-h2 font-semibold tabular-nums">
-                    {formatScore(attemptTotal(attempt))}
+                    {formatGrade(grade.score ?? grade.earned)}
                   </span>
                   <span className="text-muted-foreground">
                     dari {formatScore(maxScore)}
-                    {maxScore ? ` · ${formatScore((attemptTotal(attempt) / maxScore) * 100)}` : ""}
+                    {grade.score !== null ? ` · nilai ${formatGrade(gradePercent(grade.score, maxScore))} / 100` : " · poin sementara"}
                   </span>
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {user.fullName ? `${user.fullName} mendapatkan nilai ` : "Nilai Anda "}
-                  {formatScore(attemptTotal(attempt))} pada {exam.kind === "ujian" ? "ujian" : "tugas"} “{exam.title}”.{" "}
-                  {attempt.gradedBy === "agen"
-                    ? "Dinilai otomatis oleh agen pemeriksa; dosen dapat meninjau dan mengubahnya."
-                    : "Nilai sudah ditinjau dosen."}
+                  {user.fullName} memperoleh {formatGrade(grade.score ?? grade.earned)} poin pada {exam.kind === "ujian" ? "ujian" : "tugas"} “{exam.title}”.{" "}
+                  {grade.score === null ? "Penilaian belum lengkap; ini bukan nilai akhir tugas. " : ""}
+                  {grade.by === "agen" ? "Perkiraan agen; dosen dapat meninjau dan mengubahnya."
+                    : grade.by === "dosen" ? "Dinilai dosen." : "Pilihan ganda dinilai otomatis."}
                 </p>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-border pt-4 text-sm">
                   <dt className="text-muted-foreground">Pilihan ganda</dt>
-                  <dd className="tabular-nums">{formatScore(attempt.objectiveScore ?? 0)}</dd>
+                  <dd className="tabular-nums">{formatGrade(attempt.objectiveScore)}</dd>
                   {essays.map((q, i) => (
                     <Fragment key={q.id}>
                       <dt className="text-muted-foreground">Uraian {i + 1}</dt>
                       <dd className="flex flex-col gap-1">
                         <span className="tabular-nums">
-                          {formatScore(attempt.essayScores[q.id] ?? 0)} / {formatScore(q.points)}
+                          {formatGrade(attempt.essayScores[q.id])} / {formatScore(q.points)}
                         </span>
                         {attempt.essayFeedback[q.id] ? (
                           <span className="text-muted-foreground">{attempt.essayFeedback[q.id]}</span>
@@ -111,7 +113,7 @@ export default async function StudentExamPage({ params }: PageProps<"/app/studen
                 </dl>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">Nilai sedang diproses.</p>
+              <p className="text-sm text-muted-foreground">{GRADE_STATUS_LABEL[grade.status]}</p>
             )}
           </div>
         ) : attempt ? (
