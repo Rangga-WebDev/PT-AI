@@ -107,15 +107,17 @@ export type Database = {
       student_research_forms: {
         Row: {
           id: string; organization_id: string; title: string; instructions: string;
-          questions: Json; version: number; status: string; created_by: string;
+          questions: Json; version: number; status: string; created_by: string | null;
+          system_key: string | null; audience: string; source_metadata: Json | null;
           published_at: string | null; created_at: string; updated_at: string;
         };
         Insert: {
           id?: string; organization_id: string; title: string; instructions: string;
-          questions: Json; version?: number; status?: string; created_by: string;
+          questions: Json; version?: number; status?: string; created_by?: string | null;
+          system_key?: string | null; audience?: string; source_metadata?: Json | null;
           published_at?: string | null; created_at?: string; updated_at?: string;
         };
-        Update: { title?: string; instructions?: string; questions?: Json; status?: string };
+        Update: { title?: string; instructions?: string; questions?: Json; status?: string; system_key?: string | null; audience?: string; source_metadata?: Json | null };
         Relationships: [];
       };
       student_research_responses: {
@@ -124,16 +126,16 @@ export type Database = {
           status: string; revision: number; answers: Json; affiliation: Json;
           form_snapshot: Json; identity_snapshot: Json | null; consent_version: string | null;
           consent_statement: string | null; attested_at: string | null;
-          submitted_at: string | null; created_at: string; updated_at: string;
+          submitted_at: string | null; withdrawn_at: string | null; created_at: string; updated_at: string;
         };
         Insert: {
           id?: string; organization_id: string; form_id: string; student_id: string;
           status?: string; revision?: number; answers?: Json; affiliation: Json;
           form_snapshot: Json; identity_snapshot?: Json | null; consent_version?: string | null;
           consent_statement?: string | null; attested_at?: string | null;
-          submitted_at?: string | null; created_at?: string; updated_at?: string;
+          submitted_at?: string | null; withdrawn_at?: string | null; created_at?: string; updated_at?: string;
         };
-        Update: { answers?: Json; affiliation?: Json };
+        Update: { answers?: Json; affiliation?: Json; withdrawn_at?: string | null };
         Relationships: [];
       };
       _applied_migrations: {
@@ -4056,6 +4058,10 @@ export type Database = {
       };
       student_research_save_response: {
         Args: { p_form_id: string; p_expected_revision: number; p_answers: Json; p_affiliation: Json; p_submit: boolean; p_attested: boolean };
+        Returns: Database["public"]["Tables"]["student_research_responses"]["Row"];
+      };
+      student_research_withdraw_response: {
+        Args: { p_response_id: string };
         Returns: Database["public"]["Tables"]["student_research_responses"]["Row"];
       };
       student_research_export_manifest: { Args: Record<string, never>; Returns: Json };

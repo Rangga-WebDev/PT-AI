@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/states/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { LecturerAgentLauncher } from "@/features/agents/components/lecturer-agent-launcher";
+import { ProposalQuestionnaireDashboard } from "@/features/research/components/proposal-questionnaire-dashboard";
 import { requireLecturerAccess } from "@/lib/supabase/auth";
 import { providerMode } from "@/server/ai/provider";
 import { listAiIncidents } from "@/server/repositories/analytics";
@@ -181,6 +182,10 @@ export default async function LecturerDashboardPage() {
             )}
           </AnalyticsCard>
         </BentoGrid>
+        <section aria-labelledby="angket-dosen" className="space-y-3 border-t border-border pt-5">
+          <h2 id="angket-dosen" className="font-heading text-h4 font-semibold">Angket dosen</h2>
+          <ProposalQuestionnaireDashboard audience="lecturer" />
+        </section>
         <section aria-labelledby="kelola-pengajaran" className="space-y-3 border-t border-border pt-5">
           <h2 id="kelola-pengajaran" className="font-heading text-h4 font-semibold">Kelola pengajaran & penelitian</h2>
           <p className="text-sm text-muted-foreground">Tambahkan struktur akademik dalam institusi akun Anda, buat kelas sendiri, dan unggah dokumen hasil validator tanpa mengubahnya menjadi skor otomatis.</p>

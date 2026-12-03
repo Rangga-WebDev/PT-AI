@@ -14,7 +14,7 @@ export async function exportStudentResearchResponses() {
     const manifest = z.object({ captured_at: z.string(), ids: z.array(z.string().uuid()) }).parse(data);
     const rows = await readResearchManifest(manifest.ids, async (ids) => {
       const { data: page, error: pageError } = await client.from("student_research_responses").select("*")
-        .eq("organization_id", user.organizationId).eq("status", "submitted").in("id", ids).order("id").limit(100);
+        .eq("organization_id", user.organizationId).eq("status", "submitted").is("withdrawn_at", null).in("id", ids).order("id").limit(100);
       if (pageError) throw pageError;
       return (page ?? []).map(decodeResearchResponse);
     });

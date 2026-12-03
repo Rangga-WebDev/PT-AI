@@ -106,7 +106,7 @@ export const STUDENT_NAV: NavSection[] = [
     title: "Instrumen mahasiswa",
     items: [
       {
-        label: "Validator / angket mahasiswa",
+        label: "Angket mahasiswa",
         href: "/app/student/research-forms",
         icon: "review",
       },
@@ -176,6 +176,11 @@ export const LECTURER_NAV: NavSection[] = [
         label: "Studi pendahuluan",
         href: "/app/lecturer/preliminary-study",
         icon: "analytics",
+      },
+      {
+        label: "Angket dosen",
+        href: "/app/lecturer/research-forms",
+        icon: "review",
       },
       {
         label: "Validasi ahli (Instrumen 3)",
@@ -273,12 +278,12 @@ export const ADMIN_NAV: NavSection[] = [
         icon: "analytics",
       },
       {
-        label: "Formulir mahasiswa",
+        label: "Angket mahasiswa & dosen",
         href: "/app/admin/research-forms",
         icon: "review",
       },
       {
-        label: "Kiriman & unduhan mahasiswa",
+        label: "Kiriman & unduhan angket",
         href: "/app/admin/research-forms/submissions",
         icon: "analytics",
       },

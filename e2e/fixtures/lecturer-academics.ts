@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import pg from "pg";
+import { deleteOwnedResearchRows } from "./owned-research-cleanup";
 
 /** Fail closed: never borrow the normal E2E accounts or a deployed database. */
 export function localAcademicTestEnvironment() {
@@ -40,8 +41,12 @@ export async function createAcademicFixture() {
     // Only this fixture's UUIDs. Append-only audit records need transaction-local
     // trigger bypass during LOCAL teardown; never disable triggers globally.
     try {
+      localAcademicTestEnvironment();
       await db.query("begin");
       await db.query("set local session_replication_role = replica");
+      // Neither academic tenant creates custom questionnaires or responses.
+      // Refuse all authored forms; only their auto-provisioned system rows belong here.
+      await deleteOwnedResearchRows(db, { organizationIds: [organizationId, foreignOrg], actorIds: [] });
       if (userId) {
         await db.query("delete from public.audit_logs where actor_id = $1", [userId]);
         await db.query("delete from public.class_lecturers where lecturer_id = $1", [userId]);
@@ -59,6 +64,9 @@ export async function createAcademicFixture() {
         const { error } = await api.auth.admin.deleteUser(userId);
         if (error) throw error;
       }
+    } catch (error) {
+      await db.query("rollback");
+      throw error;
     } finally { await db.end(); }
   }
 

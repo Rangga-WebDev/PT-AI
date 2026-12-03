@@ -25,7 +25,7 @@ export function StudentResearchBuilder({ form }: { form?: StudentResearchForm })
         <p id="question-format" className="text-sm text-muted-foreground">Format: rating | wajib | pertanyaan; atau text | opsional | pertanyaan. Gunakan wajib atau opsional untuk tiap butir. Maksimal 100 pertanyaan.</p>
         <Textarea id="questions" name="questions" value={questions} onChange={(event) => setQuestions(event.target.value)} rows={12} maxLength={220000} aria-describedby="question-format" required className="font-mono text-sm" />
       </div>
-      <p className="border-t border-border pt-4 text-sm text-muted-foreground">Belum ada Instrumen 2 yang disetujui di sistem. Formulir ini adalah kuesioner operasional yang disusun admin, bukan klaim instrumen tervalidasi ilmiah. Tinjau kelayakan dan persetujuan penelitian sebelum publikasi. Definisi terpublikasi tidak dapat diubah; revisi harus menjadi formulir baru.</p>
+      <p className="border-t border-border pt-4 text-sm text-muted-foreground">Formulir ini adalah kuesioner operasional yang disusun admin, bukan klaim instrumen tervalidasi ilmiah. Angket bawaan proposal dikelola terpisah dan tidak disunting di sini. Tinjau kelayakan dan persetujuan penelitian sebelum publikasi. Definisi terpublikasi tidak dapat diubah; revisi harus menjadi formulir baru.</p>
     </>}
   </ActionForm>;
 }

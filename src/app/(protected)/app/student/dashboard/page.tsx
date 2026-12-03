@@ -12,6 +12,7 @@ import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/states/empty-state";
 import { buttonVariants } from "@/components/ui/button";
+import { ProposalQuestionnaireDashboard } from "@/features/research/components/proposal-questionnaire-dashboard";
 import { summarizeDimensions } from "@/lib/analytics/aggregate";
 import { formatGrade } from "@/lib/grades/recap";
 import { requireStudentAccess } from "@/lib/supabase/auth";
@@ -112,12 +113,8 @@ export default async function StudentDashboardPage() {
 
         <section aria-labelledby="instrumen-mahasiswa" className="space-y-3 border-y border-border py-5">
           <h2 id="instrumen-mahasiswa" className="font-heading text-h4 font-semibold">Instrumen mahasiswa</h2>
-          <p className="max-w-3xl text-sm text-muted-foreground">
-            Isi angket yang dipublikasikan admin, simpan draft, lalu kumpulkan atas identitas Anda sendiri.
-            Universitas asal diisi terpisah dari institusi akun. Jawaban final masuk ke rekap admin setelah Anda menyetujuinya.
-          </p>
+          <ProposalQuestionnaireDashboard audience="student" />
           <div className="flex flex-col items-start gap-3 text-sm sm:flex-row sm:gap-6">
-            <Link href="/app/student/research-forms" className="font-semibold underline underline-offset-4">Isi validator / angket mahasiswa</Link>
             <Link href="/app/student/critical-thinking-test" className="underline underline-offset-4">Tes berpikir kritis · Instrumen 1</Link>
           </div>
         </section>

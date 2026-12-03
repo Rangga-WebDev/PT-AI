@@ -24,10 +24,10 @@ describe("research full-download route", () => {
   it("preserves question schema, answer text and affiliation provenance in JSON", async () => {
     const response = await GET(new Request("https://example.test/api/research/student-forms/export?format=json"));
     const result = await response.json();
-    expect(result.submissions[0]).toEqual(researchTestResponse());
+    expect(result.submissions[0]).toEqual({ ...researchTestResponse(), questionnaire_score: null });
     expect(result.count).toBe(1);
   });
-  it.each(["format=xml", "limit=10", "formId=a", "after=x", "format=csv&format=json"])("rejects unsupported/limiting parameters: %s", async (query) => {
+  it.each(["format=xml", "limit=10", "formId=a", "after=x", "format=csv&format=json", "privacy=public", "privacy=analysis&privacy=identified"])("rejects unsupported/limiting parameters: %s", async (query) => {
     const response = await GET(new Request(`https://example.test/api/research/student-forms/export?${query}`));
     expect(response.status).toBe(400); expect(mocks.export).not.toHaveBeenCalled();
   });
@@ -39,6 +39,19 @@ describe("research full-download route", () => {
     mocks.role.mockResolvedValue({ mustChangePassword: true });
     expect((await GET(new Request("https://example.test/export"))).status).toBe(403);
     expect(mocks.export).not.toHaveBeenCalled();
+  });
+  it("provides analysis records without account identifiers while preserving actual answers", async () => {
+    const response = await GET(new Request("https://example.test/export?format=json&privacy=analysis"));
+    const body = await response.json();
+    const serialized = JSON.stringify(body);
+    expect(response.status).toBe(200);
+    expect(body.privacy).toBe("analysis");
+    expect(body.submissions[0].answers).toEqual(researchTestResponse().answers);
+    expect(body.submissions[0].submission_code).toMatch(/^R-/);
+    expect(serialized).not.toContain("Mahasiswa Uji");
+    expect(serialized).not.toContain("0000123");
+    expect(body.submissions[0]).not.toHaveProperty("identity_snapshot");
+    expect(body.submissions[0]).not.toHaveProperty("student_id");
   });
   it("returns a private error, not a partial file, on export failures", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});

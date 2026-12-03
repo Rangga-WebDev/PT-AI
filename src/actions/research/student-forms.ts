@@ -6,10 +6,10 @@ import { z } from "zod";
 import type { FormState } from "@/actions/administration/accounts";
 import { toActionError, ValidationError } from "@/lib/errors";
 import { parseQuestionLines, researchDefinitionSchema, validateResearchResponse } from "@/lib/research/student-forms";
+import { questionnaireAudienceSchema } from "@/lib/research/questionnaire-source";
 import { getOwnResearchResponse, getResearchForm, researchContext } from "@/server/repositories/student-research-forms";
 
 const ADMIN = "/app/admin/research-forms";
-const STUDENT = "/app/student/research-forms";
 const version = z.coerce.number().int().min(0);
 
 function fail(error: unknown): FormState {
@@ -17,12 +17,16 @@ function fail(error: unknown): FormState {
   const result = toActionError(error);
   return result.ok ? {} : { error: result.error };
 }
-function refresh(id: string) {
+function refresh(id: string, responseId?: string) {
   revalidatePath(ADMIN);
   revalidatePath(`${ADMIN}/${id}`);
   revalidatePath(`${ADMIN}/submissions`);
-  revalidatePath(STUDENT);
-  revalidatePath(`${STUDENT}/${id}`);
+  if (responseId) revalidatePath(`${ADMIN}/submissions/${responseId}`);
+  for (const audience of ["student", "lecturer"]) {
+    revalidatePath(`/app/${audience}/research-forms`);
+    revalidatePath(`/app/${audience}/research-forms/${id}`);
+    revalidatePath(`/app/${audience}/dashboard`);
+  }
 }
 
 export async function saveStudentResearchFormAction(_previous: FormState, data: FormData): Promise<FormState> {
@@ -31,6 +35,7 @@ export async function saveStudentResearchFormAction(_previous: FormState, data: 
     const id = data.get("id") ? z.string().uuid().parse(data.get("id")) : null;
     if (id) {
       const current = await getResearchForm(context, id);
+      if (current?.system_key) throw new ValidationError("Instrumen bawaan beserta sumber, versi, dan sasaran responden tidak dapat disunting.");
       if (!current || current.status !== "draft") throw new ValidationError("Hanya draft yang dapat disunting.");
     }
     const definition = researchDefinitionSchema.parse({
@@ -54,6 +59,7 @@ export async function setStudentResearchFormStatusAction(_previous: FormState, d
     const status = z.enum(["published", "closed"]).parse(data.get("status"));
     const current = await getResearchForm(context, id);
     if (!current) throw new ValidationError("Formulir tidak ditemukan.");
+    if (current.system_key) throw new ValidationError("Publikasi instrumen bawaan dikelola sistem, bukan melalui formulir admin.");
     if (status === "published" && data.get("reviewed") !== "on") {
       throw new ValidationError("Konfirmasi pemeriksaan isi dan kesesuaian untuk mahasiswa sebelum publikasi.");
     }
@@ -70,15 +76,20 @@ export async function setStudentResearchFormStatusAction(_previous: FormState, d
 
 export async function saveStudentResearchResponseAction(_previous: FormState, data: FormData): Promise<FormState> {
   try {
-    const context = await researchContext("student");
+    const audience = questionnaireAudienceSchema.parse(data.get("audience") ?? "student");
+    // Hidden inputs select a workflow, never authorize it: verify the actual session and DB role.
+    const context = await researchContext(audience);
+    const path = `/app/${audience}/research-forms`;
     const id = z.string().uuid().parse(data.get("formId"));
     const form = await getResearchForm(context, id);
-    if (!form) throw new ValidationError("Formulir tidak ditemukan.");
+    if (!form || form.audience !== audience) throw new ValidationError("Formulir tidak tersedia untuk peran Anda.");
     const existing = await getOwnResearchResponse(context, id);
+    if (existing?.withdrawn_at) throw new ValidationError("Persetujuan telah ditarik. Jawaban tetap terkunci dan tidak dapat dikirim ulang.");
     if (existing?.status === "submitted") {
       refresh(id);
-      return { ok: true, message: "Kiriman final sudah tersimpan dan tidak diubah.", redirectTo: `${STUDENT}/${id}` };
+      return { ok: true, message: "Kiriman final sudah tersimpan dan tidak diubah.", redirectTo: `${path}/${id}` };
     }
+    if (form.status !== "published") throw new ValidationError("Penerimaan jawaban ditutup.");
     const submit = z.enum(["draft", "submit"]).parse(data.get("intent")) === "submit";
     const attested = data.get("attested") === "on";
     const rawAnswers: Record<string, unknown> = {};
@@ -101,6 +112,26 @@ export async function saveStudentResearchResponseAction(_previous: FormState, da
     });
     if (error) throw error;
     refresh(id);
-    return { ok: true, message: submit ? "Jawaban final telah dikirim dan dikunci." : "Draft tersimpan; belum dikirim kepada admin.", redirectTo: `${STUDENT}/${id}` };
+    return { ok: true, message: submit ? "Jawaban final telah dikirim dan dikunci." : "Draft tersimpan; belum dikirim kepada admin.", redirectTo: `${path}/${id}` };
+  } catch (error) { return fail(error); }
+}
+
+export async function withdrawStudentResearchResponseAction(_previous: FormState, data: FormData): Promise<FormState> {
+  try {
+    const audience = questionnaireAudienceSchema.parse(data.get("audience") ?? "student");
+    const context = await researchContext(audience);
+    const formId = z.string().uuid().parse(data.get("formId"));
+    const responseId = z.string().uuid().parse(data.get("responseId"));
+    if (data.get("confirmed") !== "on") throw new ValidationError("Konfirmasikan penarikan persetujuan terlebih dahulu.");
+    const [form, response] = await Promise.all([getResearchForm(context, formId), getOwnResearchResponse(context, formId)]);
+    if (!form || form.audience !== audience || !response || response.id !== responseId || response.status !== "submitted") {
+      throw new ValidationError("Kiriman final milik Anda tidak ditemukan.");
+    }
+    if (!response.withdrawn_at) {
+      const { error } = await context.client.rpc("student_research_withdraw_response", { p_response_id: response.id });
+      if (error) throw error;
+    }
+    refresh(formId, responseId);
+    return { ok: true, message: "Persetujuan ditarik. Jawaban tetap terkunci dan dikeluarkan dari ekspor berikutnya, tanpa dampak akademik.", redirectTo: `/app/${audience}/research-forms/${formId}` };
   } catch (error) { return fail(error); }
 }

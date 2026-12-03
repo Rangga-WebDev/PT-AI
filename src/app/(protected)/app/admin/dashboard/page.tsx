@@ -93,9 +93,9 @@ export default async function AdminDashboardPage() {
       </BentoGrid>
       <section aria-labelledby="kiriman-penelitian" className="mt-8 space-y-3 border-t border-border pt-5">
         <h2 id="kiriman-penelitian" className="font-heading text-h4 font-semibold">Instrumen & kiriman penelitian</h2>
-        <p className="max-w-3xl text-sm text-muted-foreground">Publikasikan pertanyaan mahasiswa setelah ditinjau. Kiriman final menampilkan nama, NIM, institusi akun, universitas yang dilaporkan, dan seluruh jawaban. Draft mahasiswa tidak dihitung sebagai kiriman.</p>
+        <p className="max-w-3xl text-sm text-muted-foreground">Angket bawaan mahasiswa dan dosen tersedia otomatis; formulir operasional admin tetap ditinjau sebelum publikasi. Kiriman final menampilkan identitas akun, universitas yang dilaporkan, dan seluruh jawaban. Draft dan persetujuan yang ditarik tidak termasuk daftar kiriman aktif atau ekspor berikutnya.</p>
         <div className="flex flex-col items-start gap-3 text-sm sm:flex-row sm:flex-wrap sm:gap-6">
-          <Link href="/app/admin/research-forms" className="underline underline-offset-4">Kelola formulir mahasiswa</Link>
+          <Link href="/app/admin/research-forms" className="underline underline-offset-4">Angket mahasiswa & dosen</Link>
           <Link href="/app/admin/research-forms/submissions" className="underline underline-offset-4">Lihat kiriman & unduh lengkap</Link>
           <Link href="/app/admin/validator-uploads" className="underline underline-offset-4">Hasil validator dosen</Link>
           <Link href="/app/admin/research-recap" className="underline underline-offset-4">Rekap Instrumen 1 & 3</Link>

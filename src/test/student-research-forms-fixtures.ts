@@ -9,6 +9,7 @@ export const researchTestIds = {
 export const researchTestForm: StudentResearchForm = {
   id: researchTestIds.form, organization_id: researchTestIds.org, title: "Kuesioner operasional",
   instructions: "Pilih 1–4, lalu jelaskan pengalaman Anda.", version: 2, status: "published",
+  audience: "student", system_key: null, source_metadata: null,
   questions: [
     { id: "q1", text: "Petunjuk mudah dipahami", type: "rating", required: true },
     { id: "q2", text: 'Jelaskan "pengalaman", termasuk kendala', type: "text", required: true },
@@ -25,6 +26,7 @@ export function researchTestResponse(): StudentResearchResponse {
     identity_snapshot: { profile_id: researchTestIds.student, full_name: "Mahasiswa Uji", identifier: "0000123", account_institution_id: researchTestIds.org, account_institution_name: "Institusi Akun", provenance: "authenticated_profile" },
     consent_version: IDENTIFIED_CONSENT_VERSION, consent_statement: IDENTIFIED_CONSENT_STATEMENT,
     attested_at: "2026-12-02T09:00:00Z", submitted_at: "2026-12-02T09:00:00Z",
+    withdrawn_at: null,
     created_at: "2026-12-02T08:00:00Z", updated_at: "2026-12-02T09:00:00Z",
   };
 }

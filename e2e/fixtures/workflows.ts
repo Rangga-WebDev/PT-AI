@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test as base, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import pg from "pg";
+import { deleteOwnedResearchRows, inspectOwnedResearchRows } from "./owned-research-cleanup";
 import { localWorkflowEnvironment } from "./workflows-environment";
 
 type Role = "admin" | "lecturer" | "student";
@@ -59,10 +60,9 @@ export async function createWorkflowFixture() {
           or exists(select 1 from public.exams where class_id = $2 and not (created_by = any($3::uuid[])))
           or exists(select 1 from public.exam_attempts a join public.exams e on e.id = a.exam_id where e.class_id = $2 and not (a.student_id = any($3::uuid[])))
           or exists(select 1 from public.learning_resources where class_id = $2 and not (created_by = any($3::uuid[])))
-          or exists(select 1 from public.student_research_forms where organization_id = $1 and not (created_by = any($3::uuid[])))
-          or exists(select 1 from public.student_research_responses where organization_id = $1 and not (student_id = any($3::uuid[])))
           or exists(select 1 from public.validator_uploads where organization_id = $1 and not (uploader_id = any($3::uuid[]))) as present`, [organizationId, classId, actorIds]);
         if (foreign.rows[0]?.present) throw new Error(`Refusing cleanup of ${tag}: non-fixture data detected. No other person's submissions will be removed.`);
+        await inspectOwnedResearchRows(db, { organizationIds: [organizationId], actorIds });
         const uploads = await db.query<{ storage_path: string }>(
           "select storage_path from public.validator_uploads where organization_id = $1 and uploader_id = any($2::uuid[])", [organizationId, actorIds]);
         const materials = await db.query<{ storage_path: string }>(
@@ -78,6 +78,7 @@ export async function createWorkflowFixture() {
         await db.query("begin");
         try {
           await db.query("set local session_replication_role = replica");
+          await deleteOwnedResearchRows(db, { organizationIds: [organizationId], actorIds });
           // FK cascades are disabled with replica, so remove children explicitly.
           await db.query("delete from public.exam_events where attempt_id in (select a.id from public.exam_attempts a join public.exams e on e.id = a.exam_id where e.class_id = $1)", [classId]);
           await db.query("delete from public.exam_attempts where exam_id in (select id from public.exams where class_id = $1)", [classId]);
@@ -86,8 +87,6 @@ export async function createWorkflowFixture() {
           await db.query("delete from public.exams where class_id = $1", [classId]);
           await db.query("delete from public.exam_agent_feedback where class_id = $1", [classId]);
           await db.query("delete from public.learning_resources where class_id = $1 and created_by = any($2::uuid[])", [classId, actorIds]);
-          await db.query("delete from public.student_research_responses where organization_id = $1 and student_id = any($2::uuid[])", [organizationId, actorIds]);
-          await db.query("delete from public.student_research_forms where organization_id = $1 and created_by = any($2::uuid[])", [organizationId, actorIds]);
           await db.query("delete from public.validator_uploads where organization_id = $1 and uploader_id = any($2::uuid[])", [organizationId, actorIds]);
           await db.query("delete from public.enrollments where class_id = $1 and student_id = any($2::uuid[])", [classId, actorIds]);
           await db.query("delete from public.class_lecturers where class_id = $1 and lecturer_id = any($2::uuid[])", [classId, actorIds]);

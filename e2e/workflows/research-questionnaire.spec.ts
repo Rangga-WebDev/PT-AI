@@ -1,5 +1,6 @@
 /** @format */
 
+import { IDENTIFIED_CONSENT_STATEMENT } from "../../src/lib/research/student-forms";
 import type { StudentResearchResponse } from "../../src/server/repositories/student-research-forms";
 import { checkpoint, downloadBytes, expect, test } from "../fixtures/workflows";
 import { readWorkflowCsv } from "../fixtures/workflows-csv";
@@ -52,7 +53,9 @@ test("E2E ONLY · questionnaire draft → publish → student submission → com
     await student.getByLabel("Universitas asal", { exact: true }).fill(university);
     await student.getByLabel("Fakultas", { exact: true }).fill(faculty);
     await student.getByLabel("Program studi", { exact: true }).fill(program);
-    await student.getByRole("group", { name: /1\. E2E kejelasan petunjuk/ }).getByRole("radio", { name: "4", exact: true }).check();
+    const rating = student.getByRole("group", { name: /1\. E2E kejelasan petunjuk/ });
+    await expect(rating.getByRole("radio")).toHaveCount(4);
+    await rating.getByRole("radio", { name: "4 · Sangat setuju", exact: true }).check();
     await student.getByRole("textbox", { name: "E2E alasan penilaian", exact: true }).fill(answer);
     await student.getByRole("button", { name: "Simpan draft", exact: true }).click();
     await expect(student.getByRole("status").filter({ hasText: "Draft tersimpan · revisi" })).toBeVisible();
@@ -62,20 +65,21 @@ test("E2E ONLY · questionnaire draft → publish → student submission → com
     await expect(student.getByLabel("Universitas asal", { exact: true })).toHaveValue(university);
     await checkpoint(student, info, "02-student-restored-draft");
     await admin.goto("/app/admin/research-forms/submissions");
+    await expect(admin.getByRole("heading", { name: "Kiriman mahasiswa & dosen", exact: true })).toBeVisible();
     await expect(admin.getByText("Belum ada kiriman final pada halaman ini.", { exact: true })).toBeVisible();
     const hidden = await workflow.asActor("admin", (db) => db.query("select id from public.student_research_responses where form_id = $1", [formId]));
     expect(hidden.rows).toEqual([]);
   });
 
-  await student.getByRole("radio", { name: /Kirim final — jawaban dan identitas/ }).check();
-  await student.getByRole("checkbox", { name: /Saya menyatakan jawaban ini milik saya/ }).check();
+  await student.getByRole("radio", { name: "Kirim final — jawaban dikunci; persetujuan tetap dapat ditarik", exact: true }).check();
+  await student.getByRole("checkbox", { name: IDENTIFIED_CONSENT_STATEMENT, exact: true }).check();
   await student.getByRole("button", { name: "Kirim final dan kunci jawaban", exact: true }).click();
   await expect(student.getByText("Jawab pertanyaan wajib: E2E kemudahan pengisian", { exact: true })).toBeVisible();
   await expect(student.getByRole("textbox", { name: "E2E alasan penilaian", exact: true })).toHaveValue(answer);
-  await student.getByRole("group", { name: /3\. E2E kemudahan pengisian/ }).getByRole("radio", { name: "3", exact: true }).check();
+  await student.getByRole("group", { name: /3\. E2E kemudahan pengisian/ }).getByRole("radio", { name: "3 · Setuju", exact: true }).check();
   await student.getByRole("textbox", { name: "E2E keamanan spreadsheet", exact: true }).fill("=1+1");
   await student.getByRole("button", { name: "Kirim final dan kunci jawaban", exact: true }).click();
-  await expect(student.getByText("Jawaban final terkunci. Admin maupun mahasiswa tidak dapat mengubahnya.", { exact: true })).toBeVisible();
+  await expect(student.getByText("Jawaban final terkunci. Admin maupun responden tidak dapat mengubahnya.", { exact: true })).toBeVisible();
   await student.reload();
   await expect(student.getByRole("textbox")).toHaveCount(0);
   await expect(student.getByRole("button", { name: /Simpan draft|Kirim final/ })).toHaveCount(0);
@@ -95,7 +99,8 @@ test("E2E ONLY · questionnaire draft → publish → student submission → com
       account_institution_name: workflow.organizationName, provenance: "authenticated_profile",
     },
     affiliation: { university, faculty, program, provenance: "respondent_reported" },
-    consent_version: "identified-export-v1",
+    consent_version: "identified-export-v2-proposal", consent_statement: IDENTIFIED_CONSENT_STATEMENT,
+    form_snapshot: { audience: "student", system_key: null, source_metadata: null }, withdrawn_at: null,
   });
   expect(submitted.submitted_at).toBeTruthy();
   expect(submitted.attested_at).toBeTruthy();
@@ -125,6 +130,8 @@ test("E2E ONLY · questionnaire draft → publish → student submission → com
   await test.step("Complete CSV/JSON exceeds pagination and PostgREST caps", async () => {
     const extra = await workflow.seedExportBoundary();
     const stored = await workflow.db.query<{ response: StudentResearchResponse }>("select to_jsonb(r) as response from public.student_research_responses r where organization_id = $1 and status = 'submitted' order by id", [workflow.organizationId]);
+    expect(extra).toBe(1001);
+    expect(stored.rows).toHaveLength(1002);
     expect(stored.rows).toHaveLength(extra + 1);
     expect(stored.rows.length).toBeGreaterThan(1000);
     const privateDraft = await workflow.db.query<{ id: string }>("select id from public.student_research_responses where organization_id = $1 and status = 'draft'", [workflow.organizationId]);
@@ -133,8 +140,9 @@ test("E2E ONLY · questionnaire draft → publish → student submission → com
     await expect(admin.getByRole("link", { name: "Lihat seluruh jawaban", exact: true })).toHaveCount(50);
     await admin.getByRole("link", { name: "50 kiriman berikutnya", exact: true }).click();
     await expect(admin).toHaveURL(/\/submissions\?after=/);
-    const jsonBytes = await downloadBytes(admin, "Unduh seluruh snapshot · JSON", info, "complete-research.json");
-    const exported = JSON.parse(jsonBytes.toString("utf8")) as { count: number; captured_at: string; submissions: StudentResearchResponse[] };
+    const jsonBytes = await downloadBytes(admin, "Unduh seluruh snapshot beridentitas · JSON", info, "complete-research.json");
+    const exported = JSON.parse(jsonBytes.toString("utf8")) as { count: number; captured_at: string; privacy: string; submissions: (StudentResearchResponse & { questionnaire_score: null })[] };
+    expect(exported.privacy).toBe("identified");
     expect(exported.count).toBe(stored.rows.length);
     expect(Date.parse(exported.captured_at)).not.toBeNaN();
     expect(exported.submissions.map((row) => row.id).sort()).toEqual(stored.rows.map(({ response }) => response.id));
@@ -147,11 +155,15 @@ test("E2E ONLY · questionnaire draft → publish → student submission → com
         id: response.id, form_id: response.form_id, student_id: response.student_id, status: "submitted",
         answers: response.answers, identity_snapshot: response.identity_snapshot, affiliation: response.affiliation,
         form_snapshot: response.form_snapshot, consent_version: response.consent_version, consent_statement: response.consent_statement,
+        questionnaire_score: null, withdrawn_at: null,
       });
+      expect(actual.consent_version).toBe("identified-export-v2-proposal");
+      expect(actual.consent_statement).toBe(IDENTIFIED_CONSENT_STATEMENT);
+      expect(actual.form_snapshot).toMatchObject({ audience: "student", system_key: null, source_metadata: null });
       expect(Date.parse(actual.submitted_at!)).toBe(Date.parse(response.submitted_at!));
       expect(Date.parse(actual.attested_at!)).toBe(Date.parse(response.attested_at!));
     }
-    const csvBytes = await downloadBytes(admin, "Unduh seluruh jawaban · CSV", info, "complete-research.csv");
+    const csvBytes = await downloadBytes(admin, "Unduh seluruh jawaban beridentitas · CSV", info, "complete-research.csv");
     const csv = readWorkflowCsv(csvBytes.toString("utf8"));
     expect(csv).toHaveLength(stored.rows.reduce((sum, { response }) => sum + response.form_snapshot.questions.length, 0));
     expect(new Set(csv.map((row) => `${row.response_id}:${row.question_id}`)).size).toBe(csv.length);
@@ -170,6 +182,9 @@ test("E2E ONLY · questionnaire draft → publish → student submission → com
         consent_version: response.consent_version!, consent_statement: response.consent_statement!,
         attested_at: byId.get(response.id)!.attested_at!, question_id: question.id, question_type: question.type,
         question_required: String(question.required), question_text: question.text, answer: value === "=1+1" ? "'=1+1" : value,
+        audience: "student", system_key: "", source_document: "", source_sha256: "", source_appendix: "", source_purpose: "", source_phase: "",
+        question_indicator: "", question_source_paragraph: "", question_source_item: "", rating_maximum: question.type === "rating" ? "4" : "",
+        questionnaire_score: "", questionnaire_maximum: "", questionnaire_percentage: "", response_category: "", interpretation: "",
       });
     }
     await checkpoint(admin, info, "05-admin-complete-exports-from-second-page");

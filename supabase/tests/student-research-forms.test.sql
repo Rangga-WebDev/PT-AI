@@ -53,7 +53,7 @@ insert into public.student_research_forms(id, organization_id, title, instructio
 ('72000000-0000-4000-8000-000000000023', '72000000-0000-4000-8000-000000000001', 'Draft tersembunyi', 'Petunjuk', '[{"id":"q1","type":"text","text":"Teks","required":true}]', '72000000-0000-4000-8000-000000000013');
 
 select pg_temp.research_act('72000000-0000-4000-8000-000000000011');
-select is((select count(*)::int from public.student_research_forms), 0, 'Students cannot see drafts');
+select is((select count(*)::int from public.student_research_forms where system_key is null), 0, 'Students cannot see drafts');
 select throws_ok($$select pg_temp.research_respond()$$, '22023', null, 'Students cannot respond before publication');
 select throws_ok($$select public.student_research_manage_form(null, 0, 'Fake form', 'Text', '[{"id":"q1","type":"text","text":"Q","required":true}]', 'draft')$$, '42501', null, 'Students cannot create forms');
 select is(has_function_privilege('anon', 'public.student_research_save_response(uuid,integer,jsonb,jsonb,boolean,boolean)', 'execute'), false, 'Anon cannot call save RPC');
@@ -68,7 +68,7 @@ select lives_ok($$select public.student_research_manage_form(id, version, title,
 select throws_ok($$select public.student_research_manage_form(id, version, 'Changed after publication', instructions, questions, 'published') from public.student_research_forms where id = '72000000-0000-4000-8000-000000000021'$$, '23514', null, 'Published definition immutable even before first answer');
 
 select pg_temp.research_act('72000000-0000-4000-8000-000000000011');
-select is((select count(*)::int from public.student_research_forms), 1, 'Students see only published/closed forms in their tenant');
+select is((select count(*)::int from public.student_research_forms where system_key is null), 1, 'Students see only published/closed forms in their tenant');
 select lives_ok($$select pg_temp.research_respond()$$, 'Own incomplete draft saves without consent');
 select is((select count(*)::int from public.student_research_responses), 1, 'Own saved status is visible without enrollment');
 select is((select student_id::text from public.student_research_responses), '72000000-0000-4000-8000-000000000011', 'Owner comes from auth.uid, not client identity');
@@ -102,7 +102,7 @@ select is((select identity_snapshot->>'account_institution_name' from public.stu
 select is((select affiliation->>'university' from public.student_research_responses), 'Universitas Asal Berbeda', 'Reported university can differ from tenant');
 select is((select affiliation->>'provenance' from public.student_research_responses), 'respondent_reported', 'Affiliation provenance explicit');
 select is((select form_snapshot->'questions'->1->>'text' from public.student_research_responses), 'Jelaskan pengalaman', 'Question text snapshotted');
-select is((select consent_version from public.student_research_responses), 'identified-export-v1', 'Consent version preserved');
+select is((select consent_version from public.student_research_responses), 'identified-export-v2-proposal', 'Current proposal consent version recorded');
 
 select pg_temp.research_act('72000000-0000-4000-8000-000000000012');
 select is((select count(*)::int from public.student_research_responses), 0, 'Other student cannot read submitted response');
