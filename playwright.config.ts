@@ -123,6 +123,6 @@ export default defineConfig({
     timeout: 240_000,
     // Provider AI palsu: E2E harus deterministik dan tidak memakai kuota.
     // Integrasi Gemini yang sebenarnya diuji lewat `npm run ai:check`.
-    env: { ...process.env, AI_PROVIDER_MODE: "fake" } as Record<string, string>,
+    env: { ...process.env, AI_PROVIDER_MODE: "fake", PINTARA_E2E_TEST: "1" } as Record<string, string>,
   },
 });

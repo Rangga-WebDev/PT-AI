@@ -24,10 +24,10 @@ export function AIBoundaryNotice({
         className="mt-0.5 size-4 shrink-0 text-ai"
       />
       <div className="text-sm text-muted-foreground">
-        <p className="font-semibold text-foreground">Batas peran AI</p>
+        <p className="font-semibold text-foreground">Batas peran pendamping</p>
         <p>
-          AI di sini adalah mitra berpikir sekaligus objek yang harus Anda
-          verifikasi. AI tidak menulis jawaban akhir, tidak menentukan nilai,
+          Saran berasal dari templat mandiri atau AI eksternal sesuai identitas engine.
+          Pendamping tidak menulis jawaban akhir, tidak menentukan nilai,
           dan tidak menggantikan keputusan dosen. Periksa setiap saran terhadap
           sumber sebelum Anda terima.
         </p>

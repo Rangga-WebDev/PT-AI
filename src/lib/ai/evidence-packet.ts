@@ -1,6 +1,7 @@
 /** @format */
 
 import type { CriterionSuggestion, ReviewSuggestion } from "./review-schema";
+import { containsQuote } from "@/lib/agents/engine";
 
 /**
  * Paket bukti yang dikirim ke asisten. Setiap potongan punya id yang berasal
@@ -55,6 +56,9 @@ export type CitationRejection =
   | { kind: "unknown_criterion"; id: string }
   | { kind: "duplicate_criterion"; id: string }
   | { kind: "unknown_artifact"; id: string }
+  | { kind: "untraceable_excerpt"; id: string }
+  | { kind: "non_student_evidence"; id: string }
+  | { kind: "incoherent_score"; id: string }
   | { kind: "score_outside_rubric"; id: string; score: number }
   | { kind: "score_without_levels"; id: string };
 
@@ -82,7 +86,7 @@ export function validateCriteria(
   criteria: CriterionSuggestion[],
 ): CitationRejection[] {
   const criteriaById = new Map(packet.criteria.map((item) => [item.id, item]));
-  const artifactIds = new Set(packet.artifacts.map((item) => item.id));
+  const artifacts = new Map(packet.artifacts.map((item) => [item.id, item]));
   const seen = new Set<string>();
   const rejections: CitationRejection[] = [];
 
@@ -100,14 +104,20 @@ export function validateCriteria(
     seen.add(entry.criterionId);
 
     for (const reference of entry.evidence) {
-      if (!artifactIds.has(reference.artifactId)) {
+      const artifact = artifacts.get(reference.artifactId);
+      if (!artifact) {
         rejections.push({
           kind: "unknown_artifact",
           id: reference.artifactId,
         });
+      } else if (!artifact.studentAuthored || ["ai_scaffolding", "lecturer_feedback"].includes(artifact.kind)) {
+        rejections.push({ kind: "non_student_evidence", id: artifact.id });
+      } else if (!containsQuote(artifact.content, reference.excerpt)) {
+        rejections.push({ kind: "untraceable_excerpt", id: artifact.id });
       }
     }
 
+    if (!isCoherent(entry)) rejections.push({ kind: "incoherent_score", id: entry.criterionId });
     if (entry.suggestedScore !== null) {
       if (criterion.levels.length === 0) {
         rejections.push({ kind: "score_without_levels", id: criterion.id });

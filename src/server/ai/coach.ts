@@ -5,9 +5,16 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import { evaluateAiQuota } from "@/lib/ai/quota";
+import { containsQuote } from "@/lib/agents/engine";
+import { computeStageAccess } from "@/lib/mastery/access";
 import type { AiFunction } from "@/lib/constants/stages";
+import { requireRoleOrThrow } from "@/lib/supabase/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { getStudentUnitWorkspace } from "@/server/repositories/content";
+import { getUnitMastery } from "@/server/repositories/mastery";
+import { executeAgent } from "./execution";
+import { localCoach, retrieveLocalCoachSources } from "./local-coach";
 
 import {
   buildPrompt,
@@ -18,6 +25,7 @@ import { getProvider } from "./provider";
 import {
   aiResponseSchema,
   providerResponseSchema,
+  type AiResponse,
   type AiResponseItem,
 } from "./schemas";
 import { SYSTEM_INSTRUCTION } from "./prompts";
@@ -44,10 +52,12 @@ export interface CoachFeedbackItem {
 }
 
 export type CoachResult =
-  | { ok: true; interactionId: string; items: CoachFeedbackItem[] }
+  | { ok: true; interactionId: string; items: CoachFeedbackItem[]; model: string }
   | { ok: false; error: string };
 
 interface ActivityContext {
+  caseId: string | null;
+  pinnedSourceIds: string[] | null;
   allowsAi: boolean;
   allowedFunctions: AiFunction[];
   requiresAttemptBeforeAi: boolean;
@@ -62,6 +72,7 @@ interface ActivityContext {
 
 async function loadActivityContext(
   activityId: string,
+  studentId: string,
 ): Promise<ActivityContext | null> {
   const supabase = await createClient();
 
@@ -71,27 +82,39 @@ async function loadActivityContext(
       `prompt, allows_ai, allowed_ai_functions, requires_attempt_before_ai,
        rubrics(rubric_criteria(code, description, dimension)),
        learning_stages(
-         title, focus,
+         title, focus, learning_unit_id,
          learning_units(cases(title, body, key_question))
        )`,
     )
     .eq("id", activityId)
+    .eq("status", "published")
     .maybeSingle();
 
   if (!data) return null;
 
-  const caseDetail = data.learning_stages.learning_units.cases;
+  const unitId = data.learning_stages.learning_unit_id;
+  const workspace = await getStudentUnitWorkspace(unitId, studentId);
+  if (!workspace) return null;
+  const stage = workspace.stages.find((item) => item.activities.some((activity) => activity.id === activityId));
+  const activity = stage?.activities.find((item) => item.id === activityId);
+  if (!stage || !activity) return null;
+  const access = computeStageAccess(workspace.stages, await getUnitMastery(unitId, studentId))
+    .find((item) => item.stageKey === stage.stageKey);
+  if (!access || !["available", "provisional"].includes(access.availability)) return null;
+  const caseDetail = workspace.caseDetail;
 
   return {
-    allowsAi: data.allows_ai,
-    allowedFunctions: (data.allowed_ai_functions ?? []) as AiFunction[],
+    caseId: caseDetail?.id ?? null,
+    pinnedSourceIds: workspace.unitVersionId ? workspace.sourcePack.map((source) => source.source_id) : null,
+    allowsAi: data.allows_ai && activity.allowsAi,
+    allowedFunctions: (data.allowed_ai_functions ?? []).filter((fn) => activity.allowedAiFunctions.includes(fn)) as AiFunction[],
     requiresAttemptBeforeAi: data.requires_attempt_before_ai,
-    activityPrompt: data.prompt,
-    stageTitle: data.learning_stages.title,
-    stageFocus: data.learning_stages.focus,
+    activityPrompt: activity.prompt,
+    stageTitle: stage.title,
+    stageFocus: stage.focus,
     caseTitle: caseDetail?.title ?? "",
     caseBody: caseDetail?.body ?? "",
-    keyQuestion: caseDetail?.key_question ?? "",
+    keyQuestion: caseDetail?.keyQuestion ?? "",
     rubricLines: (data.rubrics?.rubric_criteria ?? []).map(
       (criterion) =>
         `${criterion.code} (${criterion.dimension}): ${criterion.description}`,
@@ -99,41 +122,15 @@ async function loadActivityContext(
   };
 }
 
-async function retrieveChunks(
-  activityId: string,
-  query: string,
-): Promise<RetrievedChunk[]> {
-  const supabase = await createClient();
-  const provider = getProvider();
-
-  const [embedding] = await provider.embed([query]);
-  if (!embedding) return [];
-
-  const { data, error } = await supabase.rpc("match_source_chunks", {
-    p_activity_id: activityId,
-    p_query: JSON.stringify(embedding),
-    p_match_count: 6,
-  });
-
-  if (error || !data) return [];
-
-  return data.map((row) => ({
-    chunkId: row.chunk_id,
-    sourceId: row.source_id,
-    sourceVersionId: row.source_version_id,
-    sourceTitle: row.source_title,
-    content: row.content,
-  }));
-}
-
 /** Template prompt hanya terbaca dosen dan admin, jadi dibaca lewat service role. */
-async function resolvePromptTemplateId(fn: AiFunction): Promise<string | null> {
+async function resolvePromptTemplateId(fn: AiFunction, organizationId: string): Promise<string | null> {
   const admin = createAdminClient();
 
   const { data } = await admin
     .from("ai_prompt_templates")
     .select("id")
     .eq("function", fn)
+    .or(`organization_id.is.null,organization_id.eq.${organizationId}`)
     .eq("is_active", true)
     .order("version", { ascending: false })
     .limit(1)
@@ -143,9 +140,7 @@ async function resolvePromptTemplateId(fn: AiFunction): Promise<string | null> {
 }
 
 /**
- * Kutipan yang chunkId-nya tidak ada dalam potongan yang diberikan ditandai
- * `is_traceable = false` dan tetap disimpan agar terlihat, bukan disembunyikan
- * (LOCK-PED-005).
+ * Both identity and actual quote text must match. A known ID is not proof of a quote.
  */
 function resolveCitations(
   item: AiResponseItem,
@@ -155,7 +150,7 @@ function resolveCitations(
   quotedText: string;
 }[] {
   return item.citations.map((citation) => ({
-    chunk: chunks.find((c) => c.chunkId === citation.chunkId) ?? null,
+    chunk: chunks.find((c) => c.chunkId === citation.chunkId && containsQuote(c.content, citation.quotedText)) ?? null,
     quotedText: citation.quotedText,
   }));
 }
@@ -163,7 +158,10 @@ function resolveCitations(
 export async function requestCoachFeedback(
   request: CoachRequest,
 ): Promise<CoachResult> {
-  const context = await loadActivityContext(request.activityId);
+  const student = await requireRoleOrThrow("student");
+  if (student.id !== request.studentId) return { ok: false, error: "Identitas mahasiswa tidak sesuai sesi." };
+  // Research consent remains voluntary and is enforced by research exports, not used to deny academic help.
+  const context = await loadActivityContext(request.activityId, student.id);
   if (!context) return { ok: false, error: "Aktivitas tidak ditemukan." };
 
   if (!context.allowsAi) {
@@ -194,6 +192,7 @@ export async function requestCoachFeedback(
       .eq("student_id", request.studentId)
       .gte("created_at", new Date(now - 24 * 60 * 60 * 1000).toISOString()),
   ]);
+  if (hourly.error || daily.error) return { ok: false, error: "Batas bantuan belum dapat diperiksa. Coba lagi setelah koneksi pulih." };
 
   const quota = evaluateAiQuota({
     lastHourCount: hourly.count ?? 0,
@@ -210,9 +209,10 @@ export async function requestCoachFeedback(
     .eq("id", request.attemptId)
     .eq("student_id", request.studentId)
     .eq("activity_id", request.activityId)
+    .eq("is_baseline", true)
     .maybeSingle();
 
-  if (!attempt) {
+  if (!attempt?.content.trim()) {
     return {
       ok: false,
       error:
@@ -220,18 +220,20 @@ export async function requestCoachFeedback(
     };
   }
 
-  const templateId = await resolvePromptTemplateId(request.function);
+  const templateId = await resolvePromptTemplateId(request.function, student.organizationId);
   if (!templateId) {
     return {
       ok: false,
-      error: "Template prompt untuk fungsi ini belum tersedia.",
+      error: "Template fungsi belum tersedia. Minta administrator mengaktifkan template coach agar jejak bantuan dapat dicatat, termasuk mode mandiri.",
     };
   }
 
-  const chunks = await retrieveChunks(
-    request.activityId,
+  const chunks = await retrieveLocalCoachSources(
+    context.caseId,
     buildRetrievalQuery(context.keyQuestion, attempt.content),
+    context.pinnedSourceIds,
   );
+  if (!chunks.length) return { ok: false, error: "Materi sumber belum tersedia sebagai teks. Minta dosen melampirkan sumber terbaca pada kasus ini; judul atau tautan saja tidak cukup." };
 
   const prompt = buildPrompt({
     function: request.function,
@@ -246,7 +248,8 @@ export async function requestCoachFeedback(
     chunks,
   });
 
-  // Digest, bukan salinan mentah: cukup membuktikan prompt mana yang dipakai.
+  // Digest of the source/answer context; local templates do not interpret this as an AI prompt.
+  // The required prompt_template_id remains the authorized function's registry entry, not a claim that its model ran.
   const requestDigest = createHash("sha256").update(prompt).digest("hex");
   const admin = createAdminClient();
 
@@ -256,56 +259,36 @@ export async function requestCoachFeedback(
     attempt_id: request.attemptId,
     function: request.function,
     prompt_template_id: templateId,
-    model: "gemini-3.5-flash-lite",
     purpose: `Bantuan ${request.function} pada tahap ${context.stageTitle}`,
     request_digest: requestDigest,
   };
 
-  let generation;
-  try {
-    generation = await getProvider().generateStructured({
+  type Output = { parsed: AiResponse; inputTokens: number | null; outputTokens: number | null; latencyMs: number };
+  const execution = await executeAgent<Output>(async (signal) => {
+    const generation = await getProvider().generateStructured({
       systemInstruction: SYSTEM_INSTRUCTION,
       prompt,
       schema: providerResponseSchema as never,
+      signal,
     });
-  } catch (error) {
-    await admin.from("ai_interactions").insert({
-      ...baseInteraction,
-      status: "provider_error",
-      error_code:
-        error instanceof Error ? error.message.slice(0, 200) : "unknown",
-    });
-    return {
-      ok: false,
-      error:
-        "Layanan AI sedang tidak dapat dihubungi. Coba lagi beberapa saat.",
-    };
-  }
-
-  let parsed;
-  try {
-    parsed = aiResponseSchema.parse(JSON.parse(generation.text));
-  } catch {
-    await admin.from("ai_interactions").insert({
-      ...baseInteraction,
-      status: "schema_rejected",
-      input_tokens: generation.inputTokens,
-      output_tokens: generation.outputTokens,
-      latency_ms: generation.latencyMs,
-      error_code: "response_schema_invalid",
-    });
-    return {
-      ok: false,
-      error:
-        "Keluaran AI tidak sesuai format yang diizinkan sehingga tidak ditampilkan. Silakan coba lagi.",
-    };
-  }
+    const parsed = aiResponseSchema.parse(JSON.parse(generation.text));
+    return { ...generation, parsed };
+  }, () => {
+    const started = Date.now();
+    return { parsed: localCoach({ function: request.function, studentAnswer: attempt.content, rubricLines: context.rubricLines, chunks }),
+      inputTokens: null, outputTokens: null, latencyMs: Date.now() - started };
+  });
+  const generation = execution.value;
+  const parsed = generation.parsed;
 
   const { data: interaction, error: interactionError } = await admin
     .from("ai_interactions")
     .insert({
       ...baseInteraction,
+      model: execution.model,
+      purpose: `${baseInteraction.purpose}; engine=${execution.model}; fallback=${execution.fallbackReason ?? "none"}; retrieval=lexical-source-version-v1`,
       status: "success",
+      error_code: execution.fallbackReason,
       input_tokens: generation.inputTokens,
       output_tokens: generation.outputTokens,
       latency_ms: generation.latencyMs,
@@ -337,7 +320,7 @@ export async function requestCoachFeedback(
       .select("id")
       .single();
 
-    if (feedbackError || !feedback) continue;
+    if (feedbackError || !feedback) return { ok: false, error: "Umpan balik gagal disimpan. Riwayat interaksi tetap tercatat." };
 
     const citations: CoachFeedbackItem["citations"] = [];
 
@@ -348,14 +331,14 @@ export async function requestCoachFeedback(
           ai_feedback_id: feedback.id,
           source_id: resolved.chunk?.sourceId ?? null,
           source_version_id: resolved.chunk?.sourceVersionId ?? null,
-          source_chunk_id: resolved.chunk?.chunkId ?? null,
+          source_chunk_id: resolved.chunk ? (resolved.chunk.sourceChunkId === undefined ? resolved.chunk.chunkId : resolved.chunk.sourceChunkId) : null,
           quoted_text: resolved.quotedText,
           is_traceable: resolved.chunk !== null,
         })
         .select("id")
         .single();
 
-      if (!citation) continue;
+      if (!citation) return { ok: false, error: "Jejak kutipan gagal disimpan. Periksa riwayat bantuan sebelum mencoba kembali." };
 
       citations.push({
         id: citation.id,
@@ -375,5 +358,5 @@ export async function requestCoachFeedback(
     });
   }
 
-  return { ok: true, interactionId: interaction.id, items };
+  return { ok: true, interactionId: interaction.id, items, model: execution.model };
 }

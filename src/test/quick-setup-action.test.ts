@@ -10,6 +10,7 @@ const requireLecturerOfClass = vi.fn();
 const generateQuickSetupDraft = vi.fn();
 const insert = vi.fn();
 const update = vi.fn();
+const read = vi.fn();
 const consumeRateLimit = vi.fn(async () => true);
 const touchedTables: string[] = [];
 
@@ -40,13 +41,18 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     from: (table: string) => {
       touchedTables.push(table);
+      const chain = {
+        eq: () => chain,
+        is: () => chain,
+        maybeSingle: () => read(table),
+        then: (resolve: (value: { error: null }) => unknown) => resolve({ error: null }),
+      };
       return {
+        select: () => chain,
         insert: (row: Record<string, unknown>) => insert(row),
         update: (patch: Record<string, unknown>) => {
           update(patch);
-          return {
-            eq: () => ({ eq: () => ({ error: null }) }),
-          };
+          return chain;
         },
       };
     },
@@ -57,6 +63,7 @@ const {
   approveQuickSetupDraftAction,
   discardQuickSetupDraftAction,
   generateQuickSetupDraftAction,
+  updateQuickSetupDraftAction,
 } = await import("@/actions/courses/quick-setup");
 
 const CLASS_ID = "11111111-1111-4111-8111-111111111111";
@@ -114,6 +121,9 @@ beforeEach(() => {
     provenance: PROVENANCE,
   });
   insert.mockResolvedValue({ error: null });
+  read.mockImplementation((table: string) => Promise.resolve({ data: table === "ai_material_drafts"
+    ? { source_resource_id: RESOURCE_ID, instruction: {} }
+    : { extraction_status: "succeeded", extracted_text: "Pertemuan 1: Kedudukan warga negara dalam konstitusi." } }));
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -156,6 +166,14 @@ describe("penyusunan draf", () => {
       extractedAt: "2026-08-31T00:00:00.000Z",
       documentType: "rps",
     });
+  });
+
+  it("menyimpan identitas engine mandiri, hash sumber, dan alasan fallback", async () => {
+    generateQuickSetupDraft.mockResolvedValue({ ok: true, draft: DRAFT,
+      provenance: { ...PROVENANCE, model: "mandiri-extractive-template-v1", fallbackReason: "not_configured", sourceTextHash: "a".repeat(64) } });
+    await generateQuickSetupDraftAction({}, form());
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ model: "mandiri-extractive-template-v1",
+      instruction: expect.objectContaining({ fallbackReason: "not_configured", sourceTextHash: "a".repeat(64) }) }));
   });
 
   // Draf adalah artefak penyusunan. Tidak boleh ada satu pun baris struktur
@@ -237,5 +255,17 @@ describe("keputusan dosen atas draf", () => {
     await discardQuickSetupDraftAction({}, statusForm());
 
     expect(update).not.toHaveBeenCalled();
+  });
+
+  it.each(["Pertemuan 1: Kedudukan warga negara dalam konstitusi.", "Kutipan rekaan dari klien"])("memverifikasi kutipan sumber saat menyimpan: %s", async (sourceExcerpt) => {
+    const result = await updateQuickSetupDraftAction({ draftId: DRAFT_ID, classId: CLASS_ID,
+      draft: { ...DRAFT, meetings: [{ ...DRAFT.meetings[0], sourceExcerpt }] } });
+    if (sourceExcerpt.startsWith("Pertemuan")) {
+      expect(result).toEqual({ ok: true });
+      expect(update).toHaveBeenCalledOnce();
+    } else {
+      expect(result).toMatchObject({ ok: false, error: expect.stringContaining("kutipan rekaan") });
+      expect(update).not.toHaveBeenCalled();
+    }
   });
 });

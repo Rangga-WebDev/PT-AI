@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import type { ReviewStreamEvent } from "@/lib/ai/review-stream";
+import { MANDIRI_MODEL, MANDIRI_VERSION } from "@/lib/agents/engine";
 import { requireRoleOrThrow } from "@/lib/supabase/auth";
 import {
   prepareReview,
@@ -11,7 +12,6 @@ import {
   streamReview,
   type ReviewFailure,
 } from "@/server/ai/lecturer-review";
-import { CHAT_MODEL } from "@/server/ai/provider";
 import { REVIEW_PROMPT_VERSION } from "@/server/ai/review-prompt";
 import {
   consumeRateLimit,
@@ -69,29 +69,22 @@ export async function POST(request: Request): Promise<Response> {
   const line = (event: ReviewStreamEvent) =>
     encoder.encode(`${JSON.stringify(event)}\n`);
 
+  let sentMeta = false;
   const stream = new ReadableStream<Uint8Array>({
-    start(controller) {
-      controller.enqueue(
-        line({
-          type: "meta",
-          criteria: prepared.packet.criteria,
-          // Isi artefak tidak dikirim; panel hanya perlu menamai bukti yang dirujuk.
-          artifacts: prepared.packet.artifacts.map((item) => ({
-            id: item.id,
-            label: item.label,
-            studentAuthored: item.studentAuthored,
-          })),
-          model: CHAT_MODEL,
-          promptVersion: REVIEW_PROMPT_VERSION,
-        }),
-      );
-    },
     async pull(controller) {
       try {
         const { value, done } = await steps.next();
         if (done) {
           controller.close();
           return;
+        }
+        if (!sentMeta && value.type !== "error") {
+          controller.enqueue(line({
+            type: "meta", criteria: prepared.packet.criteria,
+            artifacts: prepared.packet.artifacts.map(({ id, label, studentAuthored }) => ({ id, label, studentAuthored })),
+            model: value.model ?? "unknown", promptVersion: value.model === MANDIRI_MODEL ? MANDIRI_VERSION : REVIEW_PROMPT_VERSION,
+          }));
+          sentMeta = true;
         }
         controller.enqueue(
           line(

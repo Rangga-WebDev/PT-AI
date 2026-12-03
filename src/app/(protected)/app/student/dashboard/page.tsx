@@ -110,6 +110,18 @@ export default async function StudentDashboardPage() {
           ))}
         </BentoGrid>
 
+        <section aria-labelledby="instrumen-mahasiswa" className="space-y-3 border-y border-border py-5">
+          <h2 id="instrumen-mahasiswa" className="font-heading text-h4 font-semibold">Instrumen mahasiswa</h2>
+          <p className="max-w-3xl text-sm text-muted-foreground">
+            Isi angket yang dipublikasikan admin, simpan draft, lalu kumpulkan atas identitas Anda sendiri.
+            Universitas asal diisi terpisah dari institusi akun. Jawaban final masuk ke rekap admin setelah Anda menyetujuinya.
+          </p>
+          <div className="flex flex-col items-start gap-3 text-sm sm:flex-row sm:gap-6">
+            <Link href="/app/student/research-forms" className="font-semibold underline underline-offset-4">Isi validator / angket mahasiswa</Link>
+            <Link href="/app/student/critical-thinking-test" className="underline underline-offset-4">Tes berpikir kritis · Instrumen 1</Link>
+          </div>
+        </section>
+
         <section aria-labelledby="nilai-saya" className="flex flex-col gap-3 pt-4">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="nilai-saya" className="font-heading text-h4 font-semibold">

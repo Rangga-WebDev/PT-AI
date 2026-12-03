@@ -84,7 +84,7 @@ export async function requestAiFeedbackAction(
       studentId: student.id,
       activityId: parsed.data.activityId,
       eventType: "ai_feedback_requested",
-      payload: { function: parsed.data.aiFunction },
+      payload: { function: parsed.data.aiFunction, model: result.model, interactionId: result.interactionId },
     });
 
     revalidatePath("/app/student/learn", "layout");

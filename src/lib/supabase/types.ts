@@ -41,6 +41,101 @@ export type Database = {
   };
   public: {
     Tables: {
+      validator_uploads: {
+        Row: {
+          id: string;
+          organization_id: string;
+          uploader_id: string;
+          uploader_name: string;
+          uploader_identifier: string;
+          account_organization_name: string;
+          home_university: string | null;
+          document_title: string;
+          instrument_name: string;
+          expert_name: string;
+          expert_institution: string;
+          document_date: string;
+          description: string;
+          original_filename: string;
+          mime_type: string;
+          size_bytes: number;
+          sha256: string;
+          storage_path: string;
+          upload_state: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          uploader_id: string;
+          uploader_name?: string;
+          uploader_identifier?: string;
+          account_organization_name?: string;
+          home_university?: string | null;
+          document_title: string;
+          instrument_name: string;
+          expert_name: string;
+          expert_institution: string;
+          document_date: string;
+          description: string;
+          original_filename: string;
+          mime_type: string;
+          size_bytes: number;
+          sha256: string;
+          storage_path: string;
+          upload_state?: string;
+          created_at?: string;
+        };
+        Update: { upload_state?: string };
+        Relationships: [
+          {
+            foreignKeyName: "validator_uploads_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "validator_uploads_uploader_id_fkey";
+            columns: ["uploader_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      student_research_forms: {
+        Row: {
+          id: string; organization_id: string; title: string; instructions: string;
+          questions: Json; version: number; status: string; created_by: string;
+          published_at: string | null; created_at: string; updated_at: string;
+        };
+        Insert: {
+          id?: string; organization_id: string; title: string; instructions: string;
+          questions: Json; version?: number; status?: string; created_by: string;
+          published_at?: string | null; created_at?: string; updated_at?: string;
+        };
+        Update: { title?: string; instructions?: string; questions?: Json; status?: string };
+        Relationships: [];
+      };
+      student_research_responses: {
+        Row: {
+          id: string; organization_id: string; form_id: string; student_id: string;
+          status: string; revision: number; answers: Json; affiliation: Json;
+          form_snapshot: Json; identity_snapshot: Json | null; consent_version: string | null;
+          consent_statement: string | null; attested_at: string | null;
+          submitted_at: string | null; created_at: string; updated_at: string;
+        };
+        Insert: {
+          id?: string; organization_id: string; form_id: string; student_id: string;
+          status?: string; revision?: number; answers?: Json; affiliation: Json;
+          form_snapshot: Json; identity_snapshot?: Json | null; consent_version?: string | null;
+          consent_statement?: string | null; attested_at?: string | null;
+          submitted_at?: string | null; created_at?: string; updated_at?: string;
+        };
+        Update: { answers?: Json; affiliation?: Json };
+        Relationships: [];
+      };
       _applied_migrations: {
         Row: {
           applied_at: string;
@@ -3951,6 +4046,19 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      student_research_has_role: {
+        Args: { p_org: string; p_role: Database["public"]["Enums"]["role_key"] };
+        Returns: boolean;
+      };
+      student_research_manage_form: {
+        Args: { p_id: string | null; p_expected_version: number; p_title: string; p_instructions: string; p_questions: Json; p_status: string };
+        Returns: Database["public"]["Tables"]["student_research_forms"]["Row"];
+      };
+      student_research_save_response: {
+        Args: { p_form_id: string; p_expected_revision: number; p_answers: Json; p_affiliation: Json; p_submit: boolean; p_attested: boolean };
+        Returns: Database["public"]["Tables"]["student_research_responses"]["Row"];
+      };
+      student_research_export_manifest: { Args: Record<string, never>; Returns: Json };
       ct_start: { Args: { p_class_id: string }; Returns: { answers: Json; class_id: string | null; created_at: string; created_by: string; id: string; organization_id: string; sheet_code: string; student_id: string; study_group: string | null; submitted_at: string | null; test_set: string; updated_at: string } };
       ct_save: { Args: { p_id: string; p_answers: Json; p_submit: boolean }; Returns: { answers: Json; class_id: string | null; created_at: string; created_by: string; id: string; organization_id: string; sheet_code: string; student_id: string; study_group: string | null; submitted_at: string | null; test_set: string; updated_at: string } };
       ct_sheet_answers: {
@@ -4063,6 +4171,23 @@ export type Database = {
       prune_rate_limit_counters: {
         Args: { p_older_than_hours?: number };
         Returns: number;
+      };
+      lecturer_academic_organization: { Args: never; Returns: string | null };
+      create_lecturer_faculty: {
+        Args: { p_name: string; p_code: string };
+        Returns: string;
+      };
+      create_lecturer_study_program: {
+        Args: { p_faculty_id: string; p_name: string; p_code: string; p_degree_level: string };
+        Returns: string;
+      };
+      create_lecturer_academic_period: {
+        Args: { p_name: string; p_code: string; p_start_date: string; p_end_date: string; p_is_active?: boolean };
+        Returns: string;
+      };
+      create_lecturer_course: {
+        Args: { p_study_program_id: string; p_name: string; p_code: string; p_credits: number; p_description?: string | null };
+        Returns: string;
       };
       create_lecturer_class: {
         Args: {

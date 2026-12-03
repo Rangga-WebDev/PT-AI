@@ -92,7 +92,7 @@ beforeEach(() => {
   consumeRateLimit.mockResolvedValue(true);
   prepareReview.mockResolvedValue(PREPARED);
   streamReview.mockImplementation(async function* () {
-    yield { type: "criterion", entry: ENTRY };
+    yield { type: "criterion", entry: ENTRY, model: "model-uji" };
     yield { type: "error", reason: "untraceable_citation" };
   });
 });

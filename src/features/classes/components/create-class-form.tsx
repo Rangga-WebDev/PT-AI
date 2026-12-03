@@ -3,6 +3,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 import { createLecturerClassAction } from "@/actions/courses/classes";
 import { Button } from "@/components/ui/button";
@@ -44,7 +45,10 @@ export function CreateClassPanel({
         <p className="text-sm text-muted-foreground">
           {ready
             ? "Buat kelas dari mata kuliah yang tersedia di organisasi Anda."
-            : "Mata kuliah atau periode akademik belum tersedia. Hubungi admin."}
+            : "Mata kuliah atau periode akademik belum tersedia."}{" "}
+          <Link href="/app/lecturer/academics" className="underline underline-offset-4">
+            Tambahkan sendiri di Akademik saya.
+          </Link>
         </p>
         {ready ? (
           <Button
@@ -105,7 +109,7 @@ export function CreateClassForm({
                 id="class-code"
                 name="code"
                 required
-                maxLength={16}
+                maxLength={32}
                 placeholder="A"
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
@@ -151,6 +155,11 @@ export function CreateClassForm({
             </span>{" "}
             dan Anda langsung tercatat sebagai pengampunya.
           </p>
+          {state.ok && state.redirectTo ? (
+            <Link href={state.redirectTo} className="text-sm font-medium underline underline-offset-4">
+              Buka kelas yang baru dibuat untuk menerbitkan dan mengundang mahasiswa
+            </Link>
+          ) : null}
         </div>
       )}
     </ActionForm>

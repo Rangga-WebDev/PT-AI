@@ -8,6 +8,8 @@ import { EXPECTED_KINDS } from "./schemas";
 
 export interface RetrievedChunk {
   chunkId: string;
+  /** null for literal spans in a source version that has not been chunk-indexed. */
+  sourceChunkId?: string | null;
   sourceId: string;
   sourceVersionId: string;
   sourceTitle: string;

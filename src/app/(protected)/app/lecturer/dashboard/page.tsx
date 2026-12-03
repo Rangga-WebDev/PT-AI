@@ -181,6 +181,15 @@ export default async function LecturerDashboardPage() {
             )}
           </AnalyticsCard>
         </BentoGrid>
+        <section aria-labelledby="kelola-pengajaran" className="space-y-3 border-t border-border pt-5">
+          <h2 id="kelola-pengajaran" className="font-heading text-h4 font-semibold">Kelola pengajaran & penelitian</h2>
+          <p className="text-sm text-muted-foreground">Tambahkan struktur akademik dalam institusi akun Anda, buat kelas sendiri, dan unggah dokumen hasil validator tanpa mengubahnya menjadi skor otomatis.</p>
+          <div className="flex flex-col items-start gap-3 text-sm sm:flex-row sm:flex-wrap sm:gap-6">
+            <Link href="/app/lecturer/academics" className="underline underline-offset-4">Tambah prodi, mata kuliah & kelas</Link>
+            <Link href="/app/lecturer/validator-uploads" className="underline underline-offset-4">Unggah hasil validator</Link>
+            <Link href="/app/lecturer/workflow" className="underline underline-offset-4">Lihat alur tugas sampai nilai</Link>
+          </div>
+        </section>
       </div>
     </PageContainer>
   );

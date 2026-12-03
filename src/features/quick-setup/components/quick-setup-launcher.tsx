@@ -43,7 +43,7 @@ export function QuickSetupLauncher({
   return (
     <ActionForm
       action={generateQuickSetupDraftAction}
-      submitLabel="Susun draf dengan AI"
+      submitLabel="Susun draf dari sumber"
       submitVariant="ai"
       className="max-w-2xl"
     >
@@ -101,9 +101,9 @@ export function QuickSetupLauncher({
           </div>
 
           <p className="max-w-prose text-xs text-subtle">
-            AI hanya menstrukturkan isi dokumen dan memberi saran. Hasilnya
-            berstatus draf dan tidak diterapkan ke kelas sampai Anda
-            memutuskannya.
+            Mandiri — tanpa API AI eksternal: ekstraksi baris CPMK dan pertemuan,
+            bukan analisis semantik. Gemini hanya dipanggil bila dikonfigurasi;
+            jika gagal, draf disusun mandiri. Hasil wajib Anda tinjau sebelum diterapkan.
           </p>
         </div>
       )}

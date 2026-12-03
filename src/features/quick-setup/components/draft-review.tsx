@@ -4,6 +4,7 @@
 
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
+import { engineLabel } from "@/lib/agents/engine";
 
 import { updateQuickSetupDraftAction } from "@/actions/courses/quick-setup";
 import {
@@ -51,7 +52,7 @@ function SectionHeading({
         {children}
       </h2>
       <StatusBadge status={origin === "document" ? "evidence" : "ai"}>
-        {origin === "document" ? "Dari dokumen" : "Saran AI"}
+        {origin === "document" ? "Ekstraksi / bahan dokumen" : "Saran penyusun"}
       </StatusBadge>
     </div>
   );
@@ -178,14 +179,14 @@ export function DraftReview({
           <div className="flex justify-between gap-4 border-b border-border/60 py-1">
             <dt className="text-subtle">Model</dt>
             <dd className="text-right font-mono text-xs text-muted-foreground">
-              {view.model} · v{view.promptVersion}
+              {engineLabel(view.model)} · {view.model} · v{view.promptVersion}
             </dd>
           </div>
         </dl>
 
         {view.provenance.truncated ? (
           <p className="text-xs text-evidence">
-            Dokumen dipotong sebelum dibaca AI; bagian akhirnya tidak ikut
+            Dokumen dipotong sebelum diproses; bagian akhirnya tidak ikut
             terstruktur.
           </p>
         ) : null}
@@ -229,8 +230,7 @@ export function DraftReview({
         <SectionHeading origin="document">CPMK / Sub-CPMK</SectionHeading>
         {draft.learningOutcomes.length === 0 ? (
           <p className="text-sm text-subtle">
-            Dokumen tidak menyebutkan capaian pembelajaran, sehingga tidak ada
-            yang dapat distrukturkan.
+            Belum ada capaian yang berhasil diekstrak. Periksa dokumen dan lengkapi manual bila diperlukan.
           </p>
         ) : (
           <ol className="flex flex-col gap-4">
@@ -252,6 +252,7 @@ export function DraftReview({
                 <Label htmlFor={`outcome-${index}`} className="sr-only">
                   Capaian {index + 1}
                 </Label>
+                {outcome.sourceExcerpt && <blockquote className="border-l-2 border-border pl-3 text-sm">Kutipan sumber: {outcome.sourceExcerpt}</blockquote>}
                 <Input
                   id={`outcome-${index}`}
                   value={outcome.title}
@@ -275,7 +276,7 @@ export function DraftReview({
         <SectionHeading origin="document">Struktur pertemuan</SectionHeading>
         {draft.meetings.length === 0 ? (
           <p className="text-sm text-subtle">
-            Dokumen tidak menyebutkan susunan pertemuan.
+            Belum ada susunan pertemuan yang berhasil diekstrak. Periksa format sumber atau lengkapi manual.
           </p>
         ) : (
           <ol className="flex flex-col gap-8">
@@ -304,6 +305,7 @@ export function DraftReview({
                       {meeting.topic}
                     </p>
                   ) : null}
+                  {meeting.sourceExcerpt && <blockquote className="border-l-2 border-border pl-3 text-sm">Kutipan sumber: {meeting.sourceExcerpt}</blockquote>}
                 </div>
 
                 <div className="flex flex-col gap-2">
@@ -338,7 +340,7 @@ export function DraftReview({
 
                 <div className="flex flex-col gap-3 border-l-2 border-ai/40 pl-4">
                   <div className="flex items-center gap-2">
-                    <StatusBadge status="ai">Saran AI</StatusBadge>
+                    <StatusBadge status="ai">Saran penyusun — perlu ditinjau</StatusBadge>
                   </div>
 
                   <div className="flex flex-col gap-2">

@@ -98,6 +98,13 @@ export default async function LecturerClassDetailPage({
         <PublishClassControl classId={classId} status={classItem.status} />
       </div>
 
+      <p className="text-sm text-muted-foreground">
+        {classItem.status === "draft" ? "Siapkan materi, lalu terbitkan kelas agar mahasiswa dapat bergabung. " : "Kelola peserta kelas Anda. "}
+        <Link href={`${base}/students`} className="text-foreground underline underline-offset-4">
+          Buka Mahasiswa untuk kode bergabung dan persetujuan peserta.
+        </Link>
+      </p>
+
       {materials.length === 0 && modules.length === 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
           <p className="text-sm text-muted-foreground">

@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { streamAiReview, type ReviewStreamEvent } from "@/lib/ai/review-stream";
+import { engineLabel } from "@/lib/agents/engine";
 import {
   proposeOutcome,
   summarizeSuggestion,
@@ -27,6 +28,7 @@ type Meta = Extract<ReviewStreamEvent, { type: "meta" }>;
 type RowStatus = "waiting" | "running" | "ready" | "manual" | "error" | "saved";
 
 interface RowState {
+  model: string | null;
   status: RowStatus;
   criteria: Meta["criteria"];
   summary: SuggestedAssessment | null;
@@ -46,6 +48,7 @@ const selectClass =
 
 function initialRow(item: PendingAssessmentRow): RowState {
   return {
+    model: null,
     status: item.hasRubric ? "waiting" : "manual",
     criteria: [],
     summary: null,
@@ -126,6 +129,7 @@ export function BulkAiReview({
       (event) => {
         if (event.type === "meta") {
           meta = event;
+          update(id, { model: event.model });
         } else if (event.type === "done") {
           const criteria = meta?.criteria ?? [];
           const summary = summarizeSuggestion(
@@ -144,8 +148,11 @@ export function BulkAiReview({
               status: "manual",
               criteria,
               summary,
+              comment: event.suggestion.suggestedFeedback.slice(0, COMMENT_MAX),
               message:
-                "Menurut AI, bukti belum cukup untuk sebagian kriteria. Nilai lewat halaman tinjau.",
+                meta?.model.startsWith("mandiri-")
+                  ? "Checklist mandiri tersedia, tetapi engine tidak menilai mutu penalaran atau mengusulkan skor. Buka Tinjau untuk memeriksa kutipan dan memilih level rubrik."
+                  : "Bukti belum cukup untuk sebagian kriteria. Nilai lewat halaman tinjau.",
             });
             return;
           }
@@ -279,11 +286,12 @@ export function BulkAiReview({
             id="bulk-review-heading"
             className="font-heading text-h3 font-semibold text-foreground"
           >
-            Periksa semua dengan AI
+            Periksa semua respons
           </h2>
           <p className="text-sm text-muted-foreground">
-            {visible.length} respons awal belum dinilai. AI menyusun usulan
-            level rubrik dan catatan untuk masing-masing. Tidak ada nilai yang
+            {visible.length} respons awal belum dinilai. Mandiri — tanpa API AI eksternal
+            menyediakan checklist dan catatan tanpa skor semantik; Gemini opsional bila dikonfigurasi.
+            Tidak ada nilai yang
             tersimpan sampai Anda menekan simpan. Setiap respons memakai satu
             kuota bantuan AI (60 per jam).
           </p>
@@ -297,7 +305,7 @@ export function BulkAiReview({
           <Sparkles aria-hidden="true" />
           {running
             ? "Memeriksa…"
-            : `Periksa semua dengan AI (${runnable.length})`}
+            : `Periksa semua (${runnable.length})`}
         </Button>
       </div>
 
@@ -368,9 +376,10 @@ export function BulkAiReview({
                 </Link>
               </div>
 
+              {row.model && <p className="text-xs text-muted-foreground">{engineLabel(row.model)}</p>}
               {row.status === "running" ? (
                 <p className="text-sm text-subtle">
-                  AI sedang menyusun usulan…
+                  Sedang menyusun usulan…
                 </p>
               ) : null}
 
@@ -379,7 +388,10 @@ export function BulkAiReview({
               ) : null}
 
               {row.status === "manual" && row.message ? (
-                <p className="text-sm text-muted-foreground">{row.message}</p>
+                <div className="space-y-2 text-sm text-muted-foreground">
+                  <p>{row.message}</p>
+                  {row.comment && <p>{row.comment}</p>}
+                </div>
               ) : null}
 
               {row.status === "error" ? (

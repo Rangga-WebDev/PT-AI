@@ -2,8 +2,10 @@
 
 "use server";
 
+import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { containsQuote } from "@/lib/agents/engine";
 
 import {
   quickSetupDraftSchema,
@@ -103,6 +105,8 @@ export async function generateQuickSetupDraftAction(
         checksum: provenance.checksum,
         extractedAt: provenance.extractedAt,
         truncated: provenance.truncated,
+        fallbackReason: provenance.fallbackReason ?? null,
+        sourceTextHash: provenance.sourceTextHash ?? null,
       },
       output: JSON.stringify(generation.draft),
       model: provenance.model,
@@ -143,10 +147,28 @@ export async function updateQuickSetupDraftAction(input: {
     }
 
     const supabase = await createClient();
+    const quotes = [...parsed.data.learningOutcomes, ...parsed.data.meetings]
+      .flatMap((item) => item.sourceExcerpt ? [item.sourceExcerpt] : []);
+    if (quotes.length) {
+      const { data: existing } = await supabase.from("ai_material_drafts")
+        .select("source_resource_id, instruction").eq("id", identity.data.draftId)
+        .eq("class_id", identity.data.classId).eq("status", "draft").maybeSingle();
+      if (!existing?.source_resource_id) return { ok: false, error: "Draf sumber tidak tersedia pada kelas ini." };
+      const { data: source } = await supabase.from("learning_resources")
+        .select("extracted_text, extraction_status").eq("id", existing.source_resource_id)
+        .eq("class_id", identity.data.classId).is("deleted_at", null).maybeSingle();
+      const metadata = existing.instruction as { sourceTextHash?: string } | null;
+      if (source?.extraction_status !== "succeeded" || !source.extracted_text ||
+        (metadata?.sourceTextHash && metadata.sourceTextHash !== createHash("sha256").update(source.extracted_text).digest("hex")) ||
+        quotes.some((quote) => !containsQuote(source.extracted_text!, quote))) {
+        return { ok: false, error: "Kutipan atau materi sumber berubah. Susun draf baru dari sumber yang terbaca; kutipan rekaan tidak dapat disimpan." };
+      }
+    }
     const { error } = await supabase
       .from("ai_material_drafts")
       .update({ output: JSON.stringify(parsed.data) })
       .eq("id", identity.data.draftId)
+      .eq("class_id", identity.data.classId)
       .eq("status", "draft");
 
     if (error) {

@@ -100,6 +100,7 @@ export async function generateUnitPlanAction(
           instruction: provenance.instruction,
           sourceTextHash: provenance.sourceTextHash,
           truncated: provenance.truncated,
+          fallbackReason: provenance.fallbackReason ?? null,
         },
         output: JSON.stringify(result.draft),
         model: provenance.model,

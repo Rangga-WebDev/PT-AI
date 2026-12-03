@@ -13,6 +13,7 @@ import {
   type ReviewSuggestion,
 } from "@/lib/ai/review-schema";
 import { streamAiReview, type ReviewStreamEvent } from "@/lib/ai/review-stream";
+import { engineLabel } from "@/lib/agents/engine";
 import { DIMENSION_LABEL, type CtDimension } from "@/lib/constants/stages";
 
 type Meta = Extract<ReviewStreamEvent, { type: "meta" }>;
@@ -105,12 +106,12 @@ export function AiReviewPanel({
             id="ai-review-heading"
             className="font-heading text-h4 font-semibold text-foreground"
           >
-            Bantuan penilaian AI
+            Bantuan review rubrik
           </h3>
           <p className="max-w-prose text-sm text-muted-foreground">
-            Usulan berdasarkan rubrik dan bukti yang tercatat, muncul per
-            kriteria selagi AI menyusunnya. Keputusan nilai tetap milik Anda;
-            tidak ada yang tersimpan sampai Anda menekan simpan.
+            Mandiri — tanpa API AI eksternal: checklist dan kutipan karya mahasiswa,
+            tanpa tebakan skor semantik. Gemini opsional bila dikonfigurasi.
+            Usulan dicatat untuk audit, bukan sebagai nilai; keputusan nilai tetap milik Anda.
           </p>
         </div>
         <Button
@@ -125,7 +126,7 @@ export function AiReviewPanel({
             ? "Menganalisis…"
             : final
               ? "Minta ulang"
-              : "Bantu review dengan AI"}
+              : "Bantu review rubrik"}
         </Button>
       </div>
 
@@ -292,7 +293,7 @@ export function AiReviewPanel({
               ) : null}
 
               <p className="font-mono text-xs text-subtle">
-                {meta.model} · prompt v{meta.promptVersion}
+                {engineLabel(meta.model)} · {meta.model} · versi {meta.promptVersion}
               </p>
             </>
           ) : null}

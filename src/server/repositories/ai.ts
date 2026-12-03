@@ -14,6 +14,7 @@ export interface StoredCitation {
 }
 
 export interface StoredFeedback {
+  model: string;
   id: string;
   kind: string;
   title: string;
@@ -35,7 +36,7 @@ export async function listAttemptFeedback(
     .from("ai_feedback")
     .select(
       `id, kind, title, body, dimension, student_action, created_at,
-       ai_interactions!inner(function, attempt_id),
+      ai_interactions!inner(function, attempt_id, model),
        ai_citations(id, quoted_text, is_traceable, verified_by_student, sources(title))`,
     )
     .eq("ai_interactions.attempt_id", attemptId)
@@ -43,6 +44,7 @@ export async function listAttemptFeedback(
 
   return (data ?? []).map((row) => ({
     id: row.id,
+    model: row.ai_interactions.model,
     kind: row.kind,
     title: row.title,
     body: row.body,

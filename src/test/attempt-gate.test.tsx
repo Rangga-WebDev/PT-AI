@@ -59,7 +59,7 @@ describe("AttemptGate — attempt-first (LOCK-PED-004)", () => {
     expect(
       screen.getByText(/Simpan respons awal Anda terlebih dahulu/),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Umpan balik AI")).not.toBeInTheDocument();
+    expect(screen.queryByText("Pendamping belajar")).not.toBeInTheDocument();
   });
 
   it("menonaktifkan tombol kirim ketika jawaban masih kosong", () => {
@@ -93,8 +93,9 @@ describe("AttemptGate — attempt-first (LOCK-PED-004)", () => {
       <AttemptGate {...BASE_PROPS} baseline={BASELINE} />,
     );
 
-    expect(screen.getByText("Umpan balik AI")).toBeInTheDocument();
-    expect(screen.getByText("Batas peran AI")).toBeInTheDocument();
+    expect(screen.getByText("Pendamping belajar")).toBeInTheDocument();
+    expect(screen.getByText("Batas peran pendamping")).toBeInTheDocument();
+    expect(screen.getByText(/Mandiri — tanpa API AI eksternal/)).toBeInTheDocument();
     expect(container.querySelector('[data-slot="ai-locked"]')).toBeNull();
   });
 
@@ -113,7 +114,7 @@ describe("AttemptGate — attempt-first (LOCK-PED-004)", () => {
       <AttemptGate {...BASE_PROPS} allowsAi={false} baseline={BASELINE} />,
     );
 
-    expect(screen.queryByText("Umpan balik AI")).not.toBeInTheDocument();
+    expect(screen.queryByText("Pendamping belajar")).not.toBeInTheDocument();
     expect(
       screen.getByText(/tidak mengaktifkan bantuan AI/i),
     ).toBeInTheDocument();

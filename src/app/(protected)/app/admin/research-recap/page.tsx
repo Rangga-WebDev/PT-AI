@@ -31,9 +31,11 @@ export default async function ResearchRecapPage() {
         title="Rekap instrumen dan identitas pengisi"
         description="Gabungan hasil Instrumen 1 (tes mahasiswa) dan Instrumen 3 (validasi ahli) beserta identitas pengisinya. Hanya admin yang dapat melihat halaman ini; penilai tetap hanya melihat kode lembar."
         actions={
-          <a href="/api/research/recap" className={buttonVariants({ variant: "outline" })}>
-            Unduh CSV
-          </a>
+          <div className="flex flex-wrap gap-2">
+            <a href="/api/research/recap?type=students" className={buttonVariants({ variant: "outline" })}>CSV mahasiswa</a>
+            <a href="/api/research/recap?type=experts" className={buttonVariants({ variant: "outline" })}>CSV ahli</a>
+            <a href="/api/research/recap?format=json" className={buttonVariants({ variant: "outline" })}>JSON lengkap</a>
+          </div>
         }
       />
 
@@ -51,22 +53,32 @@ export default async function ResearchRecapPage() {
 
         <section aria-labelledby="rekap-mahasiswa" className="flex flex-col gap-3">
           <h2 id="rekap-mahasiswa" className="font-heading text-h4 font-semibold">
-            Instrumen 1 · per mahasiswa ({recap.students.length})
+            Instrumen 1 · lembar terkumpul ({recap.students.length})
           </h2>
+          <p className="text-sm text-muted-foreground">
+            Hanya lembar yang sudah dikumpulkan, bukan draf. Nilai akhir menggunakan penilai 1 (primer).
+            Penilai 2 digunakan untuk pemeriksaan reliabilitas, bukan rerata otomatis; rekap ini tidak memuat nilai adjudikasi.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Universitas bersumber dari akun, bukan isian asal universitas responden. Program studi dan fakultas berasal dari profil,
+            bukan mata kuliah; tanda — berarti belum tersedia. Unduhan mencakup seluruh lembar terkumpul beserta 12 pertanyaan,
+            jawaban lengkap (termasuk yang kosong), dan rincian penilaian. CSV disusun satu baris per butir.
+          </p>
           {recap.students.length === 0 ? (
-            <EmptyState description="Belum ada mahasiswa yang mengerjakan tes di aplikasi." />
+            <EmptyState description="Belum ada lembar tes mahasiswa yang dikumpulkan." />
           ) : (
             <div className="overflow-x-auto border-y border-border">
               <table className="w-full text-sm">
                 <thead className="text-muted-foreground">
                   <tr className="border-b border-border">
                     <th className={TH}>Mahasiswa</th>
+                    <th className={TH}>Universitas (akun) · profil</th>
                     <th className={TH}>Kelas · kelompok</th>
                     <th className={TH}>Perangkat · kode</th>
                     <th className={TH}>Dikumpulkan</th>
-                    <th className={TH}>Penilai 1</th>
-                    <th className={TH}>Penilai 2</th>
-                    <th className={TH}>Nilai (0–100)</th>
+                    <th className={TH}>Penilai 1 · primer</th>
+                    <th className={TH}>Penilai 2 · reliabilitas</th>
+                    <th className={TH}>Nilai primer (0–100)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -75,6 +87,11 @@ export default async function ResearchRecapPage() {
                       <td className={TD}>
                         {s.studentName}
                         <span className="block font-mono text-xs text-muted-foreground">{s.identifier}</span>
+                      </td>
+                      <td className={TD}>
+                        {s.accountUniversity ?? "—"}
+                        <span className="block text-xs text-muted-foreground">Program studi: {s.studyProgram ?? "—"}</span>
+                        <span className="block text-xs text-muted-foreground">Fakultas: {s.faculty ?? "—"}</span>
                       </td>
                       <td className={TD}>
                         {s.className}
@@ -114,6 +131,7 @@ export default async function ResearchRecapPage() {
           <h2 id="rekap-validator" className="font-heading text-h4 font-semibold">
             Instrumen 3 · per validator ({recap.validators.length})
           </h2>
+          <p className="text-sm text-muted-foreground">CSV ahli dan JSON lengkap menyertakan seluruh butir lembar validasi beserta skor, kesimpulan, dan saran.</p>
           {recap.validators.length === 0 ? (
             <EmptyState description="Belum ada lembar validasi ahli yang diisi." />
           ) : (

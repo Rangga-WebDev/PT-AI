@@ -33,8 +33,12 @@ export function UnitPlanLauncher({
       className="flex min-w-0 flex-col gap-4 border-y border-border py-5"
     >
       <h2 id="ai-unit-heading" className="font-heading text-h4 font-semibold">
-        Enam unit dengan AI
+        Enam unit dari materi sumber
       </h2>
+      <p className="text-sm text-muted-foreground">
+        Mandiri — tanpa API AI eksternal: enam fokus templat dengan kutipan sumber,
+        bukan model terlatih. Gemini opsional bila dikonfigurasi; gagal atau melewati batas waktu akan beralih ke mandiri.
+      </p>
       {modules.length === 0 ? (
         <p role="status" className="text-sm text-muted-foreground">
           Belum ada pertemuan tujuan.
@@ -143,7 +147,7 @@ export function UnitPlanLauncher({
               className="min-h-11 whitespace-normal"
             >
               <Sparkles aria-hidden="true" />
-              {pending ? "Menyusun 6 unit..." : "Buat 6 unit dengan AI"}
+              {pending ? "Menyusun 6 unit..." : "Buat draf 6 unit"}
             </Button>
           </div>
           {pending ? (

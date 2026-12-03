@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { AI_FUNCTION_LABEL, type AiFunction } from "@/lib/constants/stages";
+import { engineLabel } from "@/lib/agents/engine";
 import type { StoredFeedback } from "@/server/repositories/ai";
 
 const KIND_LABEL: Record<string, string> = {
@@ -85,11 +86,15 @@ export function AIFeedbackPanel({
       <div className="flex items-center gap-2">
         <Sparkles aria-hidden="true" className="size-4 text-ai" />
         <h3 id="ai-panel-heading" className="font-heading text-h4 font-semibold">
-          Umpan balik AI
+          Pendamping belajar
         </h3>
       </div>
 
       <AIBoundaryNotice />
+      <p className="text-sm text-muted-foreground">
+        Mandiri — tanpa API AI eksternal tersedia sebagai pertanyaan templat dengan kutipan sumber,
+        bukan analisis semantik. Gemini opsional bila dikonfigurasi; kegagalan beralih ke mandiri.
+      </p>
 
       <div className="flex flex-wrap gap-2">
         {allowedFunctions.map((fn) => (
@@ -117,8 +122,7 @@ export function AIFeedbackPanel({
 
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Belum ada umpan balik. Pilih salah satu bantuan di atas; AI menanggapi
-          respons awal Anda, bukan menggantikannya.
+          Belum ada umpan balik. Pilih bantuan di atas untuk memeriksa respons awal Anda, bukan menggantikannya.
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
@@ -145,6 +149,7 @@ export function AIFeedbackPanel({
               </div>
 
               <div className="flex flex-col gap-1">
+                <p className="text-xs text-muted-foreground">{engineLabel(item.model)}</p>
                 <p className="font-medium text-foreground">{item.title}</p>
                 <p className="text-sm whitespace-pre-wrap text-muted-foreground">
                   {item.body}

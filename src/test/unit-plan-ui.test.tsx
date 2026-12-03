@@ -87,7 +87,7 @@ describe("pembuatan enam unit untuk dosen", () => {
       `/app/lecturer/classes/${classId}/materials`,
     );
     expect(
-      screen.queryByRole("button", { name: /Buat 6/ }),
+      screen.queryByRole("button", { name: /Buat draf 6/ }),
     ).not.toBeInTheDocument();
   });
   it("mengirim pertemuan dan materi lalu membuka tinjauan", async () => {
@@ -103,7 +103,7 @@ describe("pembuatan enam unit untuk dosen", () => {
       />,
     );
     await userEvent.click(
-      screen.getByRole("button", { name: "Buat 6 unit dengan AI" }),
+      screen.getByRole("button", { name: "Buat draf 6 unit" }),
     );
     await waitFor(() =>
       expect(mocks.push).toHaveBeenCalledWith(

@@ -2,8 +2,11 @@
 
 import "server-only";
 
+import { AuthorizationError } from "@/lib/errors";
+import { requireRoleOrThrow } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 
+import { collectAcademicPages } from "./lecturer-academics";
 import { unwrap } from "./shared";
 
 export interface ClassSummaryView {
@@ -19,10 +22,13 @@ export interface ClassSummaryView {
 
 // class_lecturers dan enrollments masing-masing punya dua foreign key ke
 // profiles, sehingga relasinya harus ditunjuk eksplisit dengan nama kolom.
+// RLS dapat memperlihatkan kelas tanpa parent-nya (misalnya admin lintas
+// institusi). Inner embed menolak baris itu sebelum dipetakan ke ringkasan;
+// gunakan parent yang sama untuk nama dan filter institusi, tanpa embed ganda.
 const CLASS_SELECT = `
   id, code, name, capacity, status,
-  courses(code, name),
-  academic_periods(name),
+  courses!inner(code, name, organization_id),
+  academic_periods!inner(name, organization_id),
   class_lecturers(profiles!lecturer_id(full_name)),
   enrollments(id)
 `;
@@ -33,8 +39,8 @@ interface ClassRecord {
   name: string;
   capacity: number | null;
   status: "draft" | "published" | "archived";
-  courses: { code: string; name: string };
-  academic_periods: { name: string };
+  courses: { code: string; name: string; organization_id: string };
+  academic_periods: { name: string; organization_id: string };
   class_lecturers: { profiles: { full_name: string } }[];
   enrollments: { id: string }[];
 }
@@ -53,12 +59,15 @@ function toSummary(row: ClassRecord): ClassSummaryView {
 }
 
 export async function listClassesForAdmin(): Promise<ClassSummaryView[]> {
+  const user = await requireRoleOrThrow("admin");
   const supabase = await createClient();
 
   const rows = unwrap(
     await supabase
       .from("classes")
       .select(CLASS_SELECT)
+      .eq("courses.organization_id", user.organizationId)
+      .eq("academic_periods.organization_id", user.organizationId)
       .is("deleted_at", null)
       .order("code"),
     "listClassesForAdmin",
@@ -71,20 +80,23 @@ export async function listClassesForAdmin(): Promise<ClassSummaryView[]> {
 export async function listClassesForLecturer(
   lecturerId: string,
 ): Promise<ClassSummaryView[]> {
+  const user = await requireRoleOrThrow("lecturer");
+  if (lecturerId !== user.id) throw new AuthorizationError();
   const supabase = await createClient();
 
-  const assignments = unwrap(
-    await supabase
+  const assignments = await collectAcademicPages((from, to) =>
+    supabase
       .from("class_lecturers")
-      .select(`classes(${CLASS_SELECT})`)
-      .eq("lecturer_id", lecturerId),
-    "listClassesForLecturer",
+      .select(`classes!inner(${CLASS_SELECT})`, { count: "exact" })
+      .eq("lecturer_id", lecturerId)
+      .eq("classes.courses.organization_id", user.organizationId)
+      .eq("classes.academic_periods.organization_id", user.organizationId)
+      .is("classes.deleted_at", null)
+      .order("id")
+      .range(from, to),
   );
 
-  return assignments
-    .map((row) => row.classes)
-    .filter((item): item is ClassRecord => Boolean(item))
-    .map(toSummary);
+  return assignments.flatMap((row) => row.classes ? [toSummary(row.classes)] : []);
 }
 
 /** Kelas yang diikuti mahasiswa; hanya yang sudah dipublikasikan. */

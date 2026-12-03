@@ -66,6 +66,7 @@ export async function createLecturerClassAction(
     }
 
     revalidatePath("/app/lecturer/classes");
+    revalidatePath("/app/lecturer/academics");
     return {
       ok: true,
       message: "Kelas dibuat sebagai draf. Anda tercatat sebagai pengampunya.",

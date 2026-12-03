@@ -24,29 +24,34 @@ export const EMBEDDING_MODEL = "gemini-embedding-001";
 export const EMBEDDING_DIMENSIONS = 1536;
 export const PROVIDER_TIMEOUT_MS = 30000;
 
+function isTestRuntime(): boolean {
+  return process.env["NODE_ENV"] === "test" ||
+    (process.env["PINTARA_E2E_TEST"] === "1" && !process.env["VERCEL"]);
+}
+
 /** Configuration only; never claim a live provider connection was tested. */
 export function providerMode(): ProviderMode {
-  if (process.env["AI_PROVIDER_MODE"] === "fake") return "simulation";
+  if (process.env["AI_PROVIDER_MODE"] === "mandiri") return "mandiri";
+  if (process.env["AI_PROVIDER_MODE"] === "fake") return isTestRuntime() ? "simulation" : "mandiri";
   return process.env["GEMINI_API_KEY"]?.trim() ? "external" : "unconfigured";
 }
 
 export function isProviderConfigured(): boolean {
-  return override !== null || providerMode() !== "unconfigured";
+  return (isTestRuntime() && override !== null) || ["external", "simulation"].includes(providerMode());
 }
 
 let client: GoogleGenAI | null = null;
+let clientKey: string | null = null;
 
 function getClient(): GoogleGenAI {
-  if (client) return client;
-
-  const apiKey = process.env["GEMINI_API_KEY"];
+  const apiKey = process.env["GEMINI_API_KEY"]?.trim();
   if (!apiKey) {
-    throw new Error(
-      "GEMINI_API_KEY belum diatur. Isi di .env.local sebelum memakai fitur AI.",
-    );
+    throw new Error("external_provider_not_configured");
   }
 
+  if (client && clientKey === apiKey) return client;
   client = new GoogleGenAI({ apiKey });
+  clientKey = apiKey;
   return client;
 }
 
@@ -129,11 +134,38 @@ export const geminiProvider: AiProvider = {
 let override: AiProvider | null = null;
 
 export function getProvider(): AiProvider {
-  if (override) return override;
-  if (process.env["AI_PROVIDER_MODE"] === "fake") return fakeProvider;
+  if (isTestRuntime() && override) return override;
+  if (providerMode() === "simulation") return fakeProvider;
+  if (providerMode() !== "external") throw new Error("external_provider_not_configured");
   return geminiProvider;
 }
 
 export function setProvider(provider: AiProvider | null): void {
+  if (!isTestRuntime()) throw new Error("Provider overrides are test-only");
   override = provider;
+}
+
+export function configuredModel(): string {
+  if (isTestRuntime() && override) return "test-provider";
+  return providerMode() === "simulation" ? "test-simulation" : CHAT_MODEL;
+}
+
+/** Bound the whole operation, including streams; SDK abort alone is not a deadline. */
+export async function withProviderDeadline<T>(operation: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve().then(() => operation(controller.signal)),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          controller.abort();
+          reject(new Error("external_provider_timeout"));
+        }, PROVIDER_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+    controller.abort();
+  }
 }

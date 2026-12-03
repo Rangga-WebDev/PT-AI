@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthorizationError } from "@/lib/errors";
 import type { ReviewStep } from "@/server/ai/lecturer-review";
 import type { AiProvider } from "@/server/ai/types";
+import { MANDIRI_MODEL } from "@/lib/agents/engine";
 
 const requireLecturerOfClass = vi.fn();
 const getAttemptReview = vi.fn();
@@ -61,7 +62,7 @@ vi.mock("@/server/repositories/revisions", () => ({
 
 const { prepareReview, streamReview } =
   await import("@/server/ai/lecturer-review");
-const { setProvider } = await import("@/server/ai/provider");
+const { setProvider, PROVIDER_TIMEOUT_MS } = await import("@/server/ai/provider");
 
 async function collectSteps(lecturerId = "lecturer"): Promise<ReviewStep[]> {
   const prepared = await prepareReview(ATTEMPT_ID);
@@ -221,6 +222,8 @@ beforeEach(() => {
 
 afterEach(() => {
   setProvider(null);
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -311,8 +314,8 @@ describe("penolakan keluaran", () => {
 
     const result = await requestReviewSuggestion(ATTEMPT_ID, "lecturer");
 
-    expect(result).toEqual({ ok: false, reason: "invalid_output" });
-    expect(auditInsert).not.toHaveBeenCalled();
+    expect(result.ok).toBe(true);
+    expect(auditRow("ai_review_suggestion")!.after).toMatchObject({ model: MANDIRI_MODEL, fallbackReason: "external_rejected" });
   });
 
   it("menolak keluaran yang tidak lolos skema", async () => {
@@ -320,7 +323,8 @@ describe("penolakan keluaran", () => {
 
     const result = await requestReviewSuggestion(ATTEMPT_ID, "lecturer");
 
-    expect(result).toEqual({ ok: false, reason: "invalid_output" });
+    expect(result.ok).toBe(true);
+    expect(auditRow("ai_review_suggestion")!.after.model).toBe(MANDIRI_MODEL);
   });
 
   // Bukti karangan membatalkan seluruh usulan.
@@ -346,8 +350,9 @@ describe("penolakan keluaran", () => {
 
     const result = await requestReviewSuggestion(ATTEMPT_ID, "lecturer");
 
-    expect(result).toEqual({ ok: false, reason: "untraceable_citation" });
-    expect(auditInsert).not.toHaveBeenCalled();
+    expect(result.ok).toBe(true);
+    expect(auditRow("ai_review_suggestion")!.after.model).toBe(MANDIRI_MODEL);
+    if (result.ok) expect(result.data.suggestion.criteria[0]!.evidence.every((item) => item.artifactId !== "artefak-karangan")).toBe(true);
   });
 
   it("menolak skor di luar level rubrik", async () => {
@@ -370,7 +375,8 @@ describe("penolakan keluaran", () => {
 
     const result = await requestReviewSuggestion(ATTEMPT_ID, "lecturer");
 
-    expect(result).toEqual({ ok: false, reason: "untraceable_citation" });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.data.suggestion.criteria[0]!.suggestedScore).toBeNull();
   });
 
   it("melaporkan penyedia yang gagal tanpa membocorkan pesannya", async () => {
@@ -385,7 +391,9 @@ describe("penolakan keluaran", () => {
 
     const result = await requestReviewSuggestion(ATTEMPT_ID, "lecturer");
 
-    expect(result).toEqual({ ok: false, reason: "provider_error" });
+    expect(result.ok).toBe(true);
+    expect(auditRow("ai_review_suggestion")!.after).toMatchObject({ model: MANDIRI_MODEL, fallbackReason: "external_rejected" });
+    expect(JSON.stringify(result)).not.toContain("bocor");
   });
 });
 
@@ -478,7 +486,9 @@ describe("bukti yang belum cukup", () => {
 
     const result = await requestReviewSuggestion(ATTEMPT_ID, "lecturer");
 
-    expect(result).toEqual({ ok: false, reason: "untraceable_citation" });
+    expect(result.ok).toBe(true);
+    expect(auditRow("ai_review_suggestion")!.after.model).toBe(MANDIRI_MODEL);
+    if (result.ok) expect(result.data.suggestion.criteria[0]!.evidence.every((item) => item.artifactId !== REVISION_ID)).toBe(true);
   });
 
   it("menerima usulan yang menyatakan bukti belum cukup", async () => {
@@ -556,7 +566,7 @@ describe("usulan yang mengalir per kriteria", () => {
         {
           ...first,
           criterionId: SECOND_ID,
-          evidence: [{ artifactId: secondEvidence, excerpt: "kutipan" }],
+          evidence: [{ artifactId: secondEvidence, excerpt: "menambahkan asumsi" }],
         },
       ],
     });
@@ -598,14 +608,14 @@ describe("usulan yang mengalir per kriteria", () => {
     );
   });
 
-  it("membatalkan seluruh hasil bila kriteria berikutnya tidak dapat ditelusuri", async () => {
+  it("mengganti seluruh hasil bila kriteria berikutnya tidak dapat ditelusuri", async () => {
     setProvider(streaming(pieces(twoCriteria("artefak-karangan"))));
 
     const steps = await collectSteps();
 
-    expect(steps.map((step) => step.type)).toEqual(["criterion", "error"]);
-    expect(steps[1]).toEqual({ type: "error", reason: "untraceable_citation" });
-    expect(auditRow("ai_review_suggestion")).toBeUndefined();
+    expect(steps.map((step) => step.type)).toEqual(["criterion", "criterion", "done"]);
+    expect(steps.every((step) => step.type !== "error" && step.model === MANDIRI_MODEL)).toBe(true);
+    expect(auditRow("ai_review_suggestion")!.after.fallbackReason).toBe("external_rejected");
   });
 
   it("menahan kriteria yang jejaknya gagal dicatat", async () => {
@@ -617,7 +627,7 @@ describe("usulan yang mengalir per kriteria", () => {
     expect(steps).toEqual([{ type: "error", reason: "provenance_failed" }]);
   });
 
-  it("melaporkan penyedia yang terputus di tengah aliran", async () => {
+  it("fallback seluruh aliran tanpa menampilkan skor eksternal parsial", async () => {
     const text = twoCriteria(REVISION_ID);
     setProvider({
       ...streaming([]),
@@ -629,7 +639,25 @@ describe("usulan yang mengalir per kriteria", () => {
 
     const steps = await collectSteps();
 
-    expect(steps.map((step) => step.type)).toEqual(["criterion", "error"]);
-    expect(steps[1]).toEqual({ type: "error", reason: "provider_error" });
+    expect(steps.map((step) => step.type)).toEqual(["criterion", "criterion", "done"]);
+    expect(steps.every((step) => step.type !== "criterion" || step.entry.suggestedScore === null)).toBe(true);
+    expect(auditRow("ai_review_suggestion")!.after.model).toBe(MANDIRI_MODEL);
+  });
+
+  it("review tanpa key menggunakan checklist mandiri yang diaudit", async () => {
+    setProvider(null); vi.stubEnv("AI_PROVIDER_MODE", ""); vi.stubEnv("GEMINI_API_KEY", "");
+    const steps = await collectSteps();
+    expect(steps.map((step) => step.type)).toEqual(["criterion", "done"]);
+    expect(promptSeen).toBe("");
+    expect(auditRow("ai_review_suggestion")!.after).toMatchObject({ model: MANDIRI_MODEL, fallbackReason: "not_configured" });
+  });
+
+  it("aliran eksternal menggantung dibatasi deadline sebelum fallback", async () => {
+    vi.useFakeTimers();
+    setProvider({ ...stub(""), async *streamStructured() { await new Promise(() => {}); yield ""; } });
+    const pending = collectSteps();
+    await vi.advanceTimersByTimeAsync(PROVIDER_TIMEOUT_MS);
+    expect((await pending).map((step) => step.type)).toEqual(["criterion", "done"]);
+    expect(auditRow("ai_review_suggestion")!.after.fallbackReason).toBe("external_timeout");
   });
 });

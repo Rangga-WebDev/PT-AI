@@ -33,7 +33,8 @@ export function LecturerAgentLauncher({ classes, mode, selectedClassId }: {
       <p role="status" className="text-sm">
         {mode === "simulation" ? "Penyedia AI dalam mode simulasi pengujian; bukan hasil Gemini sungguhan."
           : mode === "external" ? "Gemini dikonfigurasi. Koneksi dan kuotanya belum diuji; gunakan mode mandiri bila diperlukan."
-            : "Gemini belum dikonfigurasi. Alat mandiri dan penilaian manual tetap tersedia."}
+            : mode === "mandiri" ? "Mandiri — tanpa API AI eksternal. Gemini tidak dipanggil pada mode ini."
+              : "Gemini belum dikonfigurasi. Mandiri — tanpa API AI eksternal: ekstraksi, templat, dan checklist tetap tersedia; bukan model terlatih."}
       </p>
       {classes.length ? (
         <div className="flex max-w-xl flex-col gap-2">

@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { UnitPlan, UnitPlanDraftView } from "@/lib/ai/unit-plan";
 import { STAGE_LABEL } from "@/lib/constants/stages";
+import { engineLabel } from "@/lib/agents/engine";
 
 export function UnitPlanReview({
   classId,
@@ -122,15 +123,15 @@ export function UnitPlanReview({
           </dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Provenance AI</dt>
+          <dt className="text-muted-foreground">Engine penyusun</dt>
           <dd className="wrap-break-word">
-            {draft.model} · prompt {draft.promptVersion}
+            {engineLabel(draft.model)} · {draft.model} · versi {draft.promptVersion}
           </dd>
         </div>
       </dl>
       {draft.meta.truncated ? (
         <p role="status" className="text-sm text-evidence">
-          Dokumen terlalu panjang; AI hanya membaca bagian awal.
+          Dokumen terlalu panjang; hanya bagian awal yang diproses.
         </p>
       ) : null}
       {plan.warnings.length > 0 ? (

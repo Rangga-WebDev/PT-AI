@@ -137,7 +137,7 @@ describe("BulkAiReview", () => {
     render(<BulkAiReview items={ITEMS} />);
 
     await user.click(
-      screen.getByRole("button", { name: "Periksa semua dengan AI (2)" }),
+      screen.getByRole("button", { name: "Periksa semua (2)" }),
     );
 
     await waitFor(() => expect(mocks.stream).toHaveBeenCalledTimes(2));
@@ -164,7 +164,7 @@ describe("BulkAiReview", () => {
     render(<BulkAiReview items={ITEMS} />);
 
     await user.click(
-      screen.getByRole("button", { name: "Periksa semua dengan AI (2)" }),
+      screen.getByRole("button", { name: "Periksa semua (2)" }),
     );
     await user.click(
       await screen.findByRole("button", { name: "Simpan 2 penilaian" }),
@@ -194,7 +194,7 @@ describe("BulkAiReview", () => {
     render(<BulkAiReview items={ITEMS} />);
 
     await user.click(
-      screen.getByRole("button", { name: "Periksa semua dengan AI (2)" }),
+      screen.getByRole("button", { name: "Periksa semua (2)" }),
     );
     await user.click(
       await within(rowOf("Ani")).findByLabelText("Sertakan saat menyimpan"),
@@ -233,7 +233,7 @@ describe("BulkAiReview", () => {
     );
 
     await user.click(
-      screen.getByRole("button", { name: "Periksa semua dengan AI (3)" }),
+      screen.getByRole("button", { name: "Periksa semua (3)" }),
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -241,7 +241,7 @@ describe("BulkAiReview", () => {
     );
     expect(mocks.stream.mock.calls.map(([id]) => id)).not.toContain(A4);
     expect(
-      screen.getByRole("button", { name: "Periksa semua dengan AI (2)" }),
+      screen.getByRole("button", { name: "Periksa semua (2)" }),
     ).toBeEnabled();
   });
 
@@ -256,7 +256,7 @@ describe("BulkAiReview", () => {
     render(<BulkAiReview items={[item(A1, "Ani")]} />);
 
     await user.click(
-      screen.getByRole("button", { name: "Periksa semua dengan AI (1)" }),
+      screen.getByRole("button", { name: "Periksa semua (1)" }),
     );
 
     expect(
@@ -267,5 +267,20 @@ describe("BulkAiReview", () => {
     expect(
       within(rowOf("Ani")).getByRole("button", { name: "Coba lagi" }),
     ).toBeEnabled();
+  });
+
+  it("menampilkan checklist mandiri tanpa memilih atau menyimpan skor", async () => {
+    mocks.stream.mockImplementation(async (attemptId, onEvent) => {
+      onEvent({ ...META, model: "mandiri-extractive-template-v1" });
+      onEvent({ ...done(attemptId), suggestion: { ...done(attemptId).suggestion,
+        criteria: [K1, K2].map((id) => ({ ...entry(id, 0), suggestedScore: null, insufficientEvidence: true })) } });
+    });
+    render(<BulkAiReview items={[item(A1, "Ani")]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Periksa semua (1)" }));
+    expect(await within(rowOf("Ani")).findByText("Mandiri — tanpa API AI eksternal")).toBeInTheDocument();
+    expect(within(rowOf("Ani")).getByText(/engine tidak menilai mutu/)).toBeInTheDocument();
+    expect(within(rowOf("Ani")).getByText(`Catatan untuk ${A1}.`)).toBeInTheDocument();
+    expect(within(rowOf("Ani")).queryByLabelText("Sertakan saat menyimpan")).not.toBeInTheDocument();
+    expect(mocks.saveBulk).not.toHaveBeenCalled();
   });
 });

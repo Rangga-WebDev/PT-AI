@@ -2,25 +2,50 @@
 
 import "server-only";
 
+import { AuthorizationError, toDatabaseError } from "@/lib/errors";
 import { CONCLUSION_LABEL, meanScore, type Conclusion, type Scores } from "@/lib/research/expert-validation";
-import { scoreSheet, type SheetMarks } from "@/lib/research/critical-thinking-test";
+import { ITEMS, scoreSheet, type SheetMarks, type TestSet } from "@/lib/research/critical-thinking-test";
 import { requireRoleOrThrow } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
+import { readAllRows } from "./paginated";
+
+export interface RaterRecap {
+  id: string;
+  score: number;
+  grade: number;
+  rater: string;
+  account: string;
+  accountId: string;
+  note: string;
+  marks: SheetMarks;
+  itemScores: Record<number, number>;
+  kCodes: number[];
+}
 
 export interface StudentTestRecap {
+  id: string;
+  studentId: string;
   studentName: string;
   identifier: string;
+  accountUniversity: string | null;
+  accountUniversityId: string | null;
+  universitySource: "account";
+  studyProgram: string | null;
+  faculty: string | null;
+  academicSource: "profile";
   className: string;
   group: string;
-  testSet: string;
+  testSet: TestSet;
   sheetCode: string;
   submittedAt: string | null;
-  rater1: { score: number; grade: number; rater: string; account: string } | null;
-  rater2: { score: number; grade: number; rater: string; account: string } | null;
+  answers: Record<string, string>;
+  rater1: RaterRecap | null;
+  rater2: RaterRecap | null;
   finalGrade: number | null;
 }
 
 export interface ValidatorRecap {
+  id: string;
   validatorName: string;
   position: string;
   institution: string;
@@ -31,71 +56,109 @@ export interface ValidatorRecap {
   suggestions: string;
   enteredBy: string;
   enteredById: string;
+  scores: Scores;
+}
+
+export interface ResearchRecap {
+  openSet: "A" | "B" | "AB" | null;
+  students: StudentTestRecap[];
+  validators: ValidatorRecap[];
 }
 
 /**
  * Rekap Instrumen 1 dan 3 dengan identitas pengisi. Khusus admin: menggabungkan
  * kode lembar (yang buta bagi penilai) dengan data mahasiswa.
  */
-export async function getResearchRecap(): Promise<{
-  openSet: "A" | "B" | "AB" | null;
-  students: StudentTestRecap[];
-  validators: ValidatorRecap[];
-}> {
-  await requireRoleOrThrow("admin");
+export async function getResearchRecap(): Promise<ResearchRecap> {
+  const admin = await requireRoleOrThrow("admin");
+  if (!admin.organizationId || admin.mustChangePassword) throw new AuthorizationError();
+  const organizationId = admin.organizationId;
   const supabase = await createClient();
-  const [{ data: status }, { data: respondents }, { data: scores }, { data: validations }] = await Promise.all([
-    supabase.from("ct_test_status").select("open_set").maybeSingle(),
-    supabase
+  // Sesi pengguna + RLS, dengan tenant eksplisit pada SETIAP halaman query.
+  // Ukuran 500 pada readAllRows berada di bawah max_rows PostgREST (1000).
+  const [statusResult, respondents, scores, validations] = await Promise.all([
+    supabase.from("ct_test_status").select("open_set").eq("organization_id", organizationId).maybeSingle(),
+    readAllRows((from, to) => supabase
       .from("ct_respondents")
-      .select("sheet_code, test_set, study_group, submitted_at, profiles!ct_respondents_student_id_fkey(full_name, identifier), classes(name, code)")
+      .select("id, student_id, sheet_code, test_set, study_group, submitted_at, answers, profiles!ct_respondents_student_id_fkey(full_name, identifier, organization_id, organizations(id, name), study_programs(name, faculties(name, organization_id))), classes(name, code)")
+      .eq("organization_id", organizationId)
+      .not("submitted_at", "is", null)
       .order("test_set")
-      .order("sheet_code"),
-    supabase.from("ct_test_scores").select("test_set, sheet_code, study_group, rater_no, rater_name, marks, created_by, profiles!ct_test_scores_created_by_fkey(full_name, identifier)"),
-    supabase
+      .order("sheet_code")
+      .order("id").range(from, to), "researchRecap.respondents"),
+    readAllRows((from, to) => supabase.from("ct_test_scores")
+      .select("id, test_set, sheet_code, rater_no, rater_name, marks, note, created_by, profiles!ct_test_scores_created_by_fkey(full_name, identifier)")
+      .eq("organization_id", organizationId)
+      .order("id").range(from, to), "researchRecap.scores"),
+    readAllRows((from, to) => supabase
       .from("expert_validations")
-      .select("sheet, validator_name, expertise, institution, validated_on, scores, suggestions, conclusion, created_by, profiles!expert_validations_created_by_fkey(full_name, identifier)")
+      .select("id, sheet, validator_name, expertise, institution, validated_on, scores, suggestions, conclusion, created_by, profiles!expert_validations_created_by_fkey(full_name, identifier)")
+      .eq("organization_id", organizationId)
       .order("sheet")
-      .order("validated_on"),
+      .order("validated_on")
+      .order("id").range(from, to), "researchRecap.validations"),
   ]);
+  if (statusResult.error) throw toDatabaseError(statusResult.error, "researchRecap.status");
+  const status = statusResult.data;
 
   const scoreKey = (set: string, code: string, no: number) => `${set}|${code.toUpperCase()}|${no}`;
-  const byKey = new Map<string, { score: number; grade: number; rater: string; account: string }>();
-  for (const s of scores ?? []) {
-    const r = scoreSheet(s.marks as unknown as SheetMarks);
-    const p = s.profiles as unknown as { full_name: string; identifier: string } | null;
+  const byKey = new Map<string, RaterRecap>();
+  for (const s of scores) {
+    const marks = s.marks as unknown as SheetMarks;
+    const r = scoreSheet(marks);
+    const p = s.profiles;
     byKey.set(scoreKey(s.test_set, s.sheet_code, s.rater_no), {
+      id: s.id,
       score: r.total,
       grade: r.grade,
       rater: s.rater_name,
       account: p ? `${p.full_name} (${p.identifier})` : "",
+      accountId: s.created_by,
+      note: s.note,
+      marks,
+      itemScores: r.items,
+      kCodes: r.kCodes,
     });
   }
 
-  const students: StudentTestRecap[] = (respondents ?? []).map((r) => {
-    const p = r.profiles as unknown as { full_name: string; identifier: string } | null;
-    const c = r.classes as unknown as { name: string; code: string } | null;
+  const students: StudentTestRecap[] = respondents.map((r) => {
+    if (r.test_set !== "A" && r.test_set !== "B") throw new Error("Perangkat tes tidak dikenal.");
+    const p = r.profiles?.organization_id === organizationId ? r.profiles : null;
+    const program = p?.study_programs?.faculties?.organization_id === organizationId ? p.study_programs : null;
+    const c = r.classes;
     const rater1 = byKey.get(scoreKey(r.test_set, r.sheet_code, 1)) ?? null;
     const rater2 = byKey.get(scoreKey(r.test_set, r.sheet_code, 2)) ?? null;
-    const graded = [rater1, rater2].filter(Boolean) as { grade: number }[];
+    const answers = (r.answers ?? {}) as Record<string, string>;
     return {
+      id: r.id,
+      studentId: r.student_id,
       studentName: p?.full_name ?? "—",
       identifier: p?.identifier ?? "",
+      accountUniversity: p?.organizations?.name ?? null,
+      accountUniversityId: p?.organizations?.id ?? null,
+      universitySource: "account",
+      studyProgram: program?.name ?? null,
+      faculty: program?.faculties?.name ?? null,
+      academicSource: "profile",
       className: c ? `${c.name} (${c.code})` : "—",
       group: r.study_group ?? "—",
       testSet: r.test_set,
       sheetCode: r.sheet_code,
       submittedAt: r.submitted_at,
+      answers: Object.fromEntries(ITEMS.map((item) => [String(item.no), answers[String(item.no)] ?? ""])),
       rater1,
       rater2,
-      finalGrade: graded.length ? graded.reduce((n, g) => n + g.grade, 0) / graded.length : null,
+      // Instrumen 1v2: penilai 1 primer; penilai 2 hanya untuk reliabilitas.
+      // Tidak ada fallback, rerata otomatis, atau nilai adjudikasi rekaan.
+      finalGrade: rater1?.grade ?? null,
     };
   });
 
-  const validators: ValidatorRecap[] = (validations ?? []).map((v) => {
-    const p = v.profiles as unknown as { full_name: string; identifier: string } | null;
+  const validators: ValidatorRecap[] = validations.map((v) => {
+    const p = v.profiles;
     const sc = v.scores as unknown as Scores;
     return {
+      id: v.id,
       validatorName: v.validator_name,
       position: v.expertise,
       institution: v.institution,
@@ -106,6 +169,7 @@ export async function getResearchRecap(): Promise<{
       suggestions: v.suggestions,
       enteredBy: p ? `${p.full_name} (${p.identifier})` : "",
       enteredById: v.created_by,
+      scores: sc,
     };
   });
 

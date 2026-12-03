@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthorizationError } from "@/lib/errors";
 import type { AiProvider } from "@/server/ai/types";
+import { MANDIRI_MODEL } from "@/lib/agents/engine";
 
 const requireLecturerOfClass = vi.fn();
 const maybeSingle = vi.fn();
@@ -35,7 +36,7 @@ vi.mock("@/lib/supabase/server", () => ({
 
 const { generateQuickSetupDraft, generateSixUnitDraft } =
   await import("@/server/ai/quick-setup");
-const { setProvider } = await import("@/server/ai/provider");
+const { setProvider, PROVIDER_TIMEOUT_MS } = await import("@/server/ai/provider");
 const { quickSetupDraftSchema } = await import("@/lib/ai/quick-setup-schema");
 
 const CLASS_ID = "11111111-1111-4111-8111-111111111111";
@@ -127,6 +128,8 @@ beforeEach(() => {
 
 afterEach(() => {
   setProvider(null);
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -232,22 +235,22 @@ describe("isi yang dikirim ke AI", () => {
 });
 
 describe("validasi keluaran AI", () => {
-  it("menolak keluaran yang bukan JSON", async () => {
+  it("mengganti keluaran bukan JSON dengan ekstraksi mandiri", async () => {
     setProvider(stubProvider("bukan json sama sekali"));
 
     const result = await generateQuickSetupDraft(request());
 
-    expect(result).toEqual({ ok: false, reason: "invalid_output" });
+    expect(result).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected" } });
   });
 
-  it("menolak keluaran yang tidak lolos skema", async () => {
+  it("mengganti keluaran yang tidak lolos skema dengan ekstraksi mandiri", async () => {
     setProvider(
       stubProvider(JSON.stringify({ meetings: [{ sequence: 0, title: "x" }] })),
     );
 
     const result = await generateQuickSetupDraft(request());
 
-    expect(result).toEqual({ ok: false, reason: "invalid_output" });
+    expect(result).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected" } });
   });
 
   it("menolak dimensi berpikir kritis di luar enam yang sah", async () => {
@@ -276,7 +279,8 @@ describe("validasi keluaran AI", () => {
 
     const result = await generateQuickSetupDraft(request());
 
-    expect(result).toEqual({ ok: false, reason: "provider_error" });
+    expect(result).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected" } });
+    expect(JSON.stringify(result)).not.toContain("rahasia bocor");
   });
 });
 
@@ -295,7 +299,7 @@ describe("provenance", () => {
       documentType: "rps",
       promptVersion: 1,
     });
-    expect(result.provenance.model).toContain("gemini");
+    expect(result.provenance.model).toBe("test-provider");
   });
 
   it("memisahkan fakta dokumen dari saran AI pada hasilnya", async () => {
@@ -391,10 +395,7 @@ describe("generator enam unit PINTARA", () => {
         JSON.stringify({ kind: "six_unit_plan", units: [], warnings: [] }),
       ),
     );
-    expect(await generateSixUnitDraft(sixRequest())).toEqual({
-      ok: false,
-      reason: "invalid_output",
-    });
+    expect(await generateSixUnitDraft(sixRequest())).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected" } });
   });
 
   it("menolak kutipan yang tidak berasal dari sumber", async () => {
@@ -403,10 +404,9 @@ describe("generator enam unit PINTARA", () => {
     valid.draft.units[0]!.sourceExcerpt =
       "Kutipan rekaan yang tidak ada pada isi dokumen.";
     setProvider(stubProvider(JSON.stringify(valid.draft)));
-    expect(await generateSixUnitDraft(sixRequest())).toEqual({
-      ok: false,
-      reason: "untraceable_output",
-    });
+    const result = await generateSixUnitDraft(sixRequest());
+    expect(result).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected" } });
+    if (result.ok) expect(result.draft.units.every((unit) => resource().data.extracted_text.includes(unit.sourceExcerpt))).toBe(true);
   });
 
   it("tidak membocorkan detail penyedia pada log", async () => {
@@ -418,16 +418,11 @@ describe("generator enam unit PINTARA", () => {
         return [];
       },
     });
-    expect(await generateSixUnitDraft(sixRequest())).toEqual({
-      ok: false,
-      reason: "provider_error",
-    });
-    expect(console.error).toHaveBeenCalledExactlyOnceWith(
-      '[ai] six-unit provider failed {"status":null}',
-    );
+    expect(await generateSixUnitDraft(sixRequest())).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected" } });
+    expect(console.error).not.toHaveBeenCalled();
   });
 
-  it("mencatat kode status penyedia tanpa isi pesannya", async () => {
+  it("mencatat kategori fallback tanpa isi pesan penyedia", async () => {
     setProvider({
       async generateStructured() {
         throw Object.assign(new Error("private-key-secret"), { status: 400 });
@@ -436,12 +431,25 @@ describe("generator enam unit PINTARA", () => {
         return [];
       },
     });
-    expect(await generateSixUnitDraft(sixRequest())).toEqual({
-      ok: false,
-      reason: "provider_error",
-    });
-    expect(console.error).toHaveBeenCalledExactlyOnceWith(
-      '[ai] six-unit provider failed {"status":400}',
-    );
+    expect(await generateSixUnitDraft(sixRequest())).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected" } });
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("menjalankan kedua layanan tanpa key dan menolak sumber unit yang terlalu pendek", async () => {
+    setProvider(null); vi.stubEnv("AI_PROVIDER_MODE", ""); vi.stubEnv("GEMINI_API_KEY", "");
+    expect(await generateQuickSetupDraft(request())).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "not_configured" } });
+    expect(await generateSixUnitDraft(sixRequest())).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "not_configured" } });
+    expect(promptSeen).toBe("");
+    const original = maybeSingle.getMockImplementation()!;
+    maybeSingle.mockImplementation((table: string) => table === "learning_resources" ? resource({ extracted_text: "Judul.pdf" }) : original(table));
+    expect(await generateSixUnitDraft(sixRequest())).toEqual({ ok: false, reason: "insufficient_source" });
+  });
+
+  it.each(["rps", "units"])("timeout %s beralih mandiri dengan hash sumber tetap tercatat", async (kind) => {
+    vi.useFakeTimers();
+    setProvider({ ...stubProvider(""), generateStructured: () => new Promise(() => {}) });
+    const pending = kind === "rps" ? generateQuickSetupDraft(request()) : generateSixUnitDraft(sixRequest());
+    await vi.advanceTimersByTimeAsync(PROVIDER_TIMEOUT_MS);
+    expect(await pending).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_timeout", sourceTextHash: expect.stringMatching(/^[a-f0-9]{64}$/) } });
   });
 });

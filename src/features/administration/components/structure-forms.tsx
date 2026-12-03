@@ -15,6 +15,9 @@ import {
 } from "@/features/administration/components/action-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { FormState } from "@/actions/administration/accounts";
+
+type CreateAction = (state: FormState, data: FormData) => Promise<FormState>;
 
 interface Option {
   id: string;
@@ -24,9 +27,9 @@ interface Option {
 const selectClass =
   "h-9 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
 
-export function CreateFacultyForm() {
+export function CreateFacultyForm({ action = createFacultyAction }: { action?: CreateAction }) {
   return (
-    <ActionForm action={createFacultyAction} submitLabel="Tambah fakultas">
+    <ActionForm action={action} submitLabel="Tambah fakultas">
       {(state) => (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="flex flex-col gap-2">
@@ -45,10 +48,10 @@ export function CreateFacultyForm() {
   );
 }
 
-export function CreateStudyProgramForm({ faculties }: { faculties: Option[] }) {
+export function CreateStudyProgramForm({ faculties, action = createStudyProgramAction }: { faculties: Option[]; action?: CreateAction }) {
   return (
     <ActionForm
-      action={createStudyProgramAction}
+      action={action}
       submitLabel="Tambah program studi"
     >
       {(state) => (
@@ -99,10 +102,10 @@ export function CreateStudyProgramForm({ faculties }: { faculties: Option[] }) {
   );
 }
 
-export function CreateAcademicPeriodForm() {
+export function CreateAcademicPeriodForm({ action = createAcademicPeriodAction }: { action?: CreateAction }) {
   return (
     <ActionForm
-      action={createAcademicPeriodAction}
+      action={action}
       submitLabel="Tambah periode"
     >
       {(state) => (
@@ -144,11 +147,13 @@ export function CreateAcademicPeriodForm() {
 
 export function CreateCourseForm({
   studyPrograms,
+  action = createCourseAction,
 }: {
   studyPrograms: Option[];
+  action?: CreateAction;
 }) {
   return (
-    <ActionForm action={createCourseAction} submitLabel="Tambah mata kuliah">
+    <ActionForm action={action} submitLabel="Tambah mata kuliah">
       {(state) => (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="flex flex-col gap-2">

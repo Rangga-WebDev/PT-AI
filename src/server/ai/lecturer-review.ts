@@ -5,14 +5,13 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import {
-  validateCriteria,
   validateSuggestion,
   type EvidenceArtifact,
   type EvidencePacket,
 } from "@/lib/ai/evidence-packet";
-import { createArrayItemExtractor } from "@/lib/ai/json-stream";
+import { localRubricReview } from "@/lib/agents/local-review";
+import { MANDIRI_MODEL, MANDIRI_VERSION } from "@/lib/agents/engine";
 import {
-  criterionSuggestionSchema,
   reviewProviderSchema,
   reviewSuggestionSchema,
   type CriterionSuggestion,
@@ -31,7 +30,8 @@ import {
   listRevisions,
 } from "@/server/repositories/revisions";
 
-import { getProvider, CHAT_MODEL, type StructuredRequest } from "./provider";
+import { getProvider, type StructuredRequest } from "./provider";
+import { executeAgent } from "./execution";
 import {
   buildReviewPrompt,
   REVIEW_PROMPT_VERSION,
@@ -73,8 +73,8 @@ export interface PreparedReview {
 }
 
 export type ReviewStep =
-  | { type: "criterion"; entry: CriterionSuggestion }
-  | { type: "done"; suggestion: ReviewSuggestion }
+  | { type: "criterion"; entry: CriterionSuggestion; model?: string }
+  | { type: "done"; suggestion: ReviewSuggestion; model?: string }
   | { type: "error"; reason: ReviewFailure };
 
 const REFLECTION_LABELS: [keyof ReflectionShape, string][] = [
@@ -254,109 +254,52 @@ export async function prepareReview(
 }
 
 /**
- * Usulan dialirkan per kriteria. Tiap butir divalidasi dan dicatat sebelum
- * dikirim; satu butir yang gagal tetap membatalkan seluruh hasil.
+ * Buffer and validate the provider's entire response before emitting criteria.
+ * A failed/partial external stream can then fall back without mixing engines or scores.
+ * Each displayed criterion still requires a successful audit write first.
  */
 export async function* streamReview(
   prepared: PreparedReview,
   lecturerId: string,
 ): AsyncGenerator<ReviewStep> {
   const { packet } = prepared;
-  const attemptId = packet.attemptId;
   const requestId = randomUUID();
-  const extractor = createArrayItemExtractor("criteria");
-  const shown: CriterionSuggestion[] = [];
-  let text = "";
-
-  try {
+  const execution = await executeAgent(async (signal) => {
+    let text = "";
     for await (const chunk of providerText({
       systemInstruction: REVIEW_SYSTEM_INSTRUCTION,
       prompt: buildReviewPrompt(packet),
       schema: reviewProviderSchema as never,
+      signal,
     })) {
       text += chunk;
-
-      for (const raw of extractor.push(chunk)) {
-        const entry = parseCriterion(raw);
-        if (!entry) {
-          console.error("[ai] review schema", {
-            at: new Date().toISOString(),
-            attemptId,
-            issues: "criterion_invalid",
-          });
-          yield { type: "error", reason: "invalid_output" };
-          return;
-        }
-
-        const rejections = validateCriteria(packet, [...shown, entry]);
-        if (rejections.length > 0) {
-          console.error("[ai] review citation", {
-            at: new Date().toISOString(),
-            attemptId,
-            rejections,
-          });
-          yield { type: "error", reason: "untraceable_citation" };
-          return;
-        }
-
-        // Butir baru boleh tampil setelah jejaknya tercatat, bukan sebelumnya.
-        const traced = await writeTrace("ai_review_criterion_shown", {
-          ...traceContext(prepared, lecturerId, requestId),
-          criterionId: entry.criterionId,
-          suggestedScore: entry.suggestedScore,
-          confidence: entry.confidence,
-          insufficientEvidence: entry.insufficientEvidence,
-        });
-        if (!traced) {
-          yield { type: "error", reason: "provenance_failed" };
-          return;
-        }
-
-        shown.push(entry);
-        yield { type: "criterion", entry };
-      }
+      if (text.length > 100_000) throw new Error("response_too_large");
     }
-  } catch (error) {
-    console.error("[ai] review provider", {
-      at: new Date().toISOString(),
-      attemptId,
-      message: error instanceof Error ? error.message : "unknown",
-    });
-    yield { type: "error", reason: "provider_error" };
-    return;
-  }
-
-  const parsed = (() => {
-    try {
-      return reviewSuggestionSchema.safeParse(JSON.parse(text));
-    } catch {
-      return null;
-    }
-  })();
-
-  if (!parsed?.success) {
-    console.error("[ai] review schema", {
-      at: new Date().toISOString(),
-      attemptId,
-      issues: parsed?.error.issues.slice(0, 5) ?? "response_not_json",
-    });
-    yield { type: "error", reason: "invalid_output" };
-    return;
-  }
-
-  const validated = validateSuggestion(packet, parsed.data);
+    const parsed = reviewSuggestionSchema.parse(JSON.parse(text));
+    if (parsed.criteria.length !== packet.criteria.length || !validateSuggestion(packet, parsed).ok) throw new Error("untraceable_citation");
+    return parsed;
+  }, () => localRubricReview(packet));
+  const validated = validateSuggestion(packet, execution.value);
   if (!validated.ok) {
-    console.error("[ai] review citation", {
-      at: new Date().toISOString(),
-      attemptId,
-      rejections: validated.rejections,
-    });
     yield { type: "error", reason: "untraceable_citation" };
     return;
   }
+  const trace = { ...traceContext(prepared, lecturerId, requestId, execution.model), fallbackReason: execution.fallbackReason };
+  for (const entry of validated.suggestion.criteria) {
+    const traced = await writeTrace("ai_review_criterion_shown", {
+      ...trace, criterionId: entry.criterionId, suggestedScore: entry.suggestedScore,
+      confidence: entry.confidence, insufficientEvidence: entry.insufficientEvidence,
+      evidence: entry.evidence,
+    });
+    if (!traced) {
+      yield { type: "error", reason: "provenance_failed" };
+      return;
+    }
+    yield { type: "criterion", entry, model: execution.model };
+  }
 
   const recorded = await writeTrace("ai_review_suggestion", {
-    ...traceContext(prepared, lecturerId, requestId),
+    ...trace,
     evidenceIds: packet.artifacts.map((item) => item.id),
     rubricCriteriaIds: packet.criteria.map((item) => item.id),
     suggestedFeedback: validated.suggestion.suggestedFeedback,
@@ -376,7 +319,7 @@ export async function* streamReview(
     return;
   }
 
-  yield { type: "done", suggestion: validated.suggestion };
+  yield { type: "done", suggestion: validated.suggestion, model: execution.model };
 }
 
 async function* providerText(input: StructuredRequest): AsyncIterable<string> {
@@ -388,19 +331,11 @@ async function* providerText(input: StructuredRequest): AsyncIterable<string> {
   yield (await provider.generateStructured(input)).text;
 }
 
-function parseCriterion(raw: string): CriterionSuggestion | null {
-  try {
-    const parsed = criterionSuggestionSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-}
-
 function traceContext(
   prepared: PreparedReview,
   lecturerId: string,
   requestId: string,
+  model: string,
 ) {
   return {
     at: new Date().toISOString(),
@@ -410,8 +345,8 @@ function traceContext(
     studentId: prepared.studentId,
     activityId: prepared.activityId,
     lecturerId,
-    model: CHAT_MODEL,
-    promptVersion: REVIEW_PROMPT_VERSION,
+    model,
+    promptVersion: model === MANDIRI_MODEL ? MANDIRI_VERSION : REVIEW_PROMPT_VERSION,
   };
 }
 

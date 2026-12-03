@@ -106,6 +106,11 @@ export const STUDENT_NAV: NavSection[] = [
     title: "Instrumen mahasiswa",
     items: [
       {
+        label: "Validator / angket mahasiswa",
+        href: "/app/student/research-forms",
+        icon: "review",
+      },
+      {
         label: "Tes berpikir kritis",
         href: "/app/student/critical-thinking-test",
         icon: "review",
@@ -152,6 +157,8 @@ export const LECTURER_NAV: NavSection[] = [
   {
     title: "Perkakas",
     items: [
+      { label: "Akademik & buat kelas", href: "/app/lecturer/academics", icon: "organization" },
+      { label: "Alur tugas & hasil", href: "/app/lecturer/workflow", icon: "guide" },
       { label: "Agen AI", href: "/app/lecturer/agents", icon: "learning" },
       { label: "Sumber", href: "/app/lecturer/sources", icon: "sources" },
       { label: "Rubrik", href: "/app/lecturer/rubrics", icon: "settings" },
@@ -179,6 +186,11 @@ export const LECTURER_NAV: NavSection[] = [
         label: "Penyekoran tes (Instrumen 1)",
         href: "/app/lecturer/critical-thinking-test",
         icon: "analytics",
+      },
+      {
+        label: "Unggah hasil validator",
+        href: "/app/lecturer/validator-uploads",
+        icon: "review",
       },
     ],
   },
@@ -259,6 +271,21 @@ export const ADMIN_NAV: NavSection[] = [
         label: "Rekap instrumen",
         href: "/app/admin/research-recap",
         icon: "analytics",
+      },
+      {
+        label: "Formulir mahasiswa",
+        href: "/app/admin/research-forms",
+        icon: "review",
+      },
+      {
+        label: "Kiriman & unduhan mahasiswa",
+        href: "/app/admin/research-forms/submissions",
+        icon: "analytics",
+      },
+      {
+        label: "Berkas validator dosen",
+        href: "/app/admin/validator-uploads",
+        icon: "sources",
       },
     ],
   },

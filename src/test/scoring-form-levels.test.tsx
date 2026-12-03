@@ -224,7 +224,7 @@ describe("saran AI sebagai level, bukan nilai akhir", () => {
     );
 
     await user.click(
-      screen.getByRole("button", { name: /Bantu review dengan AI/ }),
+      screen.getByRole("button", { name: /Bantu review rubrik/ }),
     );
 
     expect(await screen.findByText("Saran AI: 3 — Baik")).toBeInTheDocument();
@@ -240,7 +240,7 @@ describe("saran AI sebagai level, bukan nilai akhir", () => {
     );
 
     await user.click(
-      screen.getByRole("button", { name: /Bantu review dengan AI/ }),
+      screen.getByRole("button", { name: /Bantu review rubrik/ }),
     );
     await user.click(
       await screen.findByRole("button", { name: "Gunakan saran" }),
@@ -260,7 +260,7 @@ describe("saran AI sebagai level, bukan nilai akhir", () => {
     );
 
     await user.click(
-      screen.getByRole("button", { name: /Bantu review dengan AI/ }),
+      screen.getByRole("button", { name: /Bantu review rubrik/ }),
     );
     await user.click(
       await screen.findByRole("button", { name: "Gunakan saran" }),
@@ -293,7 +293,7 @@ describe("saran AI sebagai level, bukan nilai akhir", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: /Bantu review dengan AI/ }),
+      screen.getByRole("button", { name: /Bantu review rubrik/ }),
     ).toBeDisabled();
   });
 });
@@ -320,7 +320,7 @@ describe("saran AI yang mengalir", () => {
     );
 
     await user.click(
-      screen.getByRole("button", { name: /Bantu review dengan AI/ }),
+      screen.getByRole("button", { name: /Bantu review rubrik/ }),
     );
 
     expect(await screen.findByText("Saran AI: 3 — Baik")).toBeInTheDocument();
@@ -359,7 +359,7 @@ describe("saran AI yang mengalir", () => {
     );
 
     await user.click(
-      screen.getByRole("button", { name: /Bantu review dengan AI/ }),
+      screen.getByRole("button", { name: /Bantu review rubrik/ }),
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -367,7 +367,7 @@ describe("saran AI yang mengalir", () => {
     );
     expect(screen.queryByText("Saran AI: 3 — Baik")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Bantu review dengan AI/ }),
+      screen.getByRole("button", { name: /Bantu review rubrik/ }),
     ).toBeEnabled();
   });
 });

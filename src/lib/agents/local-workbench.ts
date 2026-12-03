@@ -4,8 +4,9 @@
 import { generatedQuestionsSchema, shuffle, type GeneratedQuestion } from "@/lib/exams/exams";
 import { generateSelfQuestions, learnCourse, normalize } from "@/lib/exams/self-agent";
 import { buildVideoLesson, lessonMinutes } from "@/lib/lessons/video-lesson";
+import { MANDIRI_LABEL } from "./engine";
 
-export const LOCAL_ENGINE_LABEL = "Mandiri · aturan/statistik teks; perlu ditinjau";
+export const LOCAL_ENGINE_LABEL = MANDIRI_LABEL;
 export const LOCAL_SOURCE_LIMIT = 20_000;
 export type LocalMaterial = { id: string; title: string; text: string };
 export type SourceExcerpt = { text: string; start: number; end: number };

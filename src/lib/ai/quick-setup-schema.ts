@@ -51,6 +51,7 @@ const trimmed = (min: number, max: number) =>
   z.string().trim().min(min).max(max);
 
 const learningOutcomeSchema = z.object({
+  sourceExcerpt: trimmed(1, 800).optional(),
   code: trimmed(1, 40).optional(),
   title: trimmed(3, 400),
   description: trimmed(1, 2000).optional(),
@@ -58,6 +59,7 @@ const learningOutcomeSchema = z.object({
 });
 
 const meetingSchema = z.object({
+  sourceExcerpt: trimmed(1, 800).optional(),
   sequence: z.number().int().min(1).max(64),
   title: trimmed(3, 300),
   topic: trimmed(1, 500).optional(),

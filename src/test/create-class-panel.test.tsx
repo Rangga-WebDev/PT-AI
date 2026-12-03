@@ -49,10 +49,10 @@ describe("panel buat kelas", () => {
     ).toBeInTheDocument();
   });
 
-  it("mengarahkan ke admin ketika mata kuliah belum ada", () => {
+  it("mengarahkan ke layanan mandiri ketika mata kuliah belum ada", () => {
     render(<CreateClassPanel courses={[]} periods={PERIODS} />);
 
-    expect(screen.getByText(/Hubungi admin/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Tambahkan sendiri/ })).toHaveAttribute("href", "/app/lecturer/academics");
     expect(screen.queryByRole("button", { name: "+ Buat kelas" })).toBeNull();
   });
 
