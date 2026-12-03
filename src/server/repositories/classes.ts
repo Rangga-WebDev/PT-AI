@@ -41,7 +41,7 @@ interface ClassRecord {
   status: "draft" | "published" | "archived";
   courses: { code: string; name: string; organization_id: string };
   academic_periods: { name: string; organization_id: string };
-  class_lecturers: { profiles: { full_name: string } }[];
+  class_lecturers: { profiles: { full_name: string } | null }[] | null;
   enrollments: { id: string }[];
 }
 
@@ -53,7 +53,8 @@ function toSummary(row: ClassRecord): ClassSummaryView {
     courseName: row.courses.name,
     academicPeriod: row.academic_periods.name,
     status: row.status,
-    lecturerNames: row.class_lecturers.map((item) => item.profiles.full_name),
+    // Students may not be allowed to read lecturer profiles; never crash on hidden names.
+    lecturerNames: (row.class_lecturers ?? []).flatMap((item) => item.profiles?.full_name ? [item.profiles.full_name] : []),
     studentCount: row.enrollments.length,
   };
 }
@@ -116,7 +117,7 @@ export async function listClassesForStudent(
 
   return enrollments
     .map((row) => row.classes)
-    .filter((item): item is ClassRecord => Boolean(item))
+    .filter((item): item is NonNullable<typeof item> => Boolean(item))
     .filter((item) => item.status === "published")
     .map(toSummary);
 }

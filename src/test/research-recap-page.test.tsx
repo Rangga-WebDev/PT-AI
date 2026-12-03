@@ -1,17 +1,18 @@
 /** @format */
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { recapFixture } from "./research-recap-fixtures";
 
 const load = vi.fn(async () => recapFixture());
 const authorize = vi.fn();
+const openTestSet = vi.hoisted(() => vi.fn(() => null));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/auth", () => ({ requireAdminAccess: () => authorize() }));
 vi.mock("@/server/repositories/research-recap", () => ({ getResearchRecap: () => load() }));
-vi.mock("@/features/research/components/respondent-form", () => ({ OpenTestSetForm: () => null }));
+vi.mock("@/features/research/components/respondent-form", () => ({ OpenTestSetForm: openTestSet }));
 const { default: ResearchRecapPage } = await import("@/app/(protected)/app/admin/research-recap/page");
 
-beforeEach(() => { vi.clearAllMocks(); load.mockResolvedValue(recapFixture()); });
+beforeEach(() => { vi.clearAllMocks(); authorize.mockReset(); load.mockResolvedValue(recapFixture()); });
 
 describe("existing research recap page", () => {
   it("offers complete separated downloads and explains account provenance/primary grades", async () => {
@@ -33,5 +34,31 @@ describe("existing research recap page", () => {
     load.mockResolvedValue({ openSet: null, students: [], validators: [] });
     render(await ResearchRecapPage());
     expect(screen.getByText("Belum ada lembar tes mahasiswa yang dikumpulkan.")).toBeInTheDocument();
+  });
+
+  it.each([
+    { openSet: null, state: "ditutup." },
+    { openSet: "A" as const, state: "Perangkat A dibuka." },
+    { openSet: "B" as const, state: "Perangkat B dibuka." },
+    { openSet: "AB" as const, state: "uji coba terbatas (Perangkat A dan B) dibuka." },
+  ])("shares fixed student routes without changing the $openSet test state", async ({ openSet, state }) => {
+    load.mockResolvedValue({ ...recapFixture(), openSet });
+    render(await ResearchRecapPage());
+    expect(within(screen.getByRole("region", { name: "Pelaksanaan tes mahasiswa" })).getByText(/Saat ini:/)).toHaveTextContent(state);
+    expect(openTestSet).toHaveBeenCalledWith({ openSet }, undefined);
+    const share = within(screen.getByRole("region", { name: "Bagikan tautan mahasiswa" }));
+    expect(share.getByRole("textbox", { name: "Tes berpikir kritis · mahasiswa" })).toHaveValue(`${window.location.origin}/app/student/critical-thinking-test`);
+    expect(share.getByRole("textbox", { name: "Daftar angket mahasiswa" })).toHaveValue(`${window.location.origin}/app/student/research-forms`);
+    expect(share.getAllByRole("button", { name: /^Salin tautan:/ })).toHaveLength(2);
+    expect(share.getByText(/Penerima harus masuk dengan akun sendiri/)).toHaveTextContent("Tautan tidak membagikan akun, kredensial, atau jawaban, dan tidak mendaftarkan penerima ke kelas.");
+    expect(share.getByText(/Tautan tes tidak membuka pelaksanaan secara otomatis/)).toHaveTextContent("saat ditutup mahasiswa tidak dapat memulai tes");
+    expect(share.queryByText(/Mahasiswa Satu|Jawaban lengkap|A-1/)).toBeNull();
+    expect(share.queryByRole("link")).toBeNull();
+  });
+
+  it("keeps recap authorization ahead of any data loading or sharing UI", async () => {
+    authorize.mockRejectedValue(new Error("FORBIDDEN"));
+    await expect(ResearchRecapPage()).rejects.toThrow("FORBIDDEN");
+    expect(load).not.toHaveBeenCalled();
   });
 });

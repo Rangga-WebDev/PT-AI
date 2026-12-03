@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/states/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { OpenTestSetForm } from "@/features/research/components/respondent-form";
+import { ResearchShareLink, ResearchShareNotice } from "@/features/research/components/research-share-link";
 import { requireAdminAccess } from "@/lib/supabase/auth";
 import { getResearchRecap } from "@/server/repositories/research-recap";
 
@@ -49,6 +50,19 @@ export default async function ResearchRecapPage() {
             {recap.openSet === "AB" ? "uji coba terbatas (Perangkat A dan B) dibuka." : recap.openSet ? `Perangkat ${recap.openSet} dibuka.` : "ditutup."}
           </p>
           <OpenTestSetForm openSet={recap.openSet} />
+        </section>
+
+        <section aria-labelledby="bagikan-instrumen" className="max-w-3xl space-y-6 border-y border-border py-6">
+          <h2 id="bagikan-instrumen" className="font-heading text-h4 font-semibold">Bagikan tautan mahasiswa</h2>
+          <ResearchShareNotice />
+          <div className="space-y-3">
+            <ResearchShareLink label="Tes berpikir kritis · mahasiswa" destination={{ kind: "critical-thinking-test" }} />
+            <p className="text-sm text-muted-foreground">Tautan tes tidak membuka pelaksanaan secara otomatis. Status mengikuti pengaturan di atas; saat ditutup mahasiswa tidak dapat memulai tes.</p>
+          </div>
+          <div className="space-y-3">
+            <ResearchShareLink label="Daftar angket mahasiswa" destination={{ kind: "student-research-forms" }} />
+            <p className="text-sm text-muted-foreground">Daftar angket mengikuti akses akun penerima, bukan tautan ke jawaban atau rekap admin.</p>
+          </div>
         </section>
 
         <section aria-labelledby="rekap-mahasiswa" className="flex flex-col gap-3">

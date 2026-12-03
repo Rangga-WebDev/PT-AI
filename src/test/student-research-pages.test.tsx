@@ -14,6 +14,7 @@ vi.mock("@/server/repositories/student-research-forms", () => ({ researchContext
 
 import { ProposalQuestionnaireDashboard } from "@/features/research/components/proposal-questionnaire-dashboard";
 import { ResearchFormPage, ResearchFormsPage } from "@/features/research/components/student-research-pages";
+import AdminFormsPage from "@/app/(protected)/app/admin/research-forms/page";
 import AdminFormPage from "@/app/(protected)/app/admin/research-forms/[formId]/page";
 import AdminSubmissionsPage from "@/app/(protected)/app/admin/research-forms/submissions/page";
 
@@ -113,8 +114,74 @@ describe("admin proposal forms", () => {
     mocks.form.mockResolvedValue(forms[2]);
     render(await AdminFormPage({ params: Promise.resolve({ formId: forms[2]!.id }) }));
     expect(screen.getByRole("region", { name: "Sumber instrumen" })).toHaveTextContent("Lampiran 8");
-    expect(screen.queryByRole("button")).toBeNull(); expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Salin tautan: Tautan pengisian untuk dosen" })).toBeVisible();
+    expect(screen.getAllByRole("textbox")).toHaveLength(1);
+    expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Publikasi dan penerimaan" })).toBeNull();
     for (const question of forms[2]!.questions) expect(screen.getByText(question.text)).toBeVisible();
+  });
+  it("shares only published forms in the list, with exact proposal titles and audience-specific destinations", async () => {
+    const draft = { ...researchTestForm, id: "71000000-0000-4000-8000-000000000020", status: "draft", title: "Draft admin" };
+    const closed = { ...researchTestForm, id: "71000000-0000-4000-8000-000000000021", status: "closed", system_key: "student-platform-feedback-v1", title: "Angket arsip" };
+    mocks.forms.mockResolvedValue([...forms, draft, closed]);
+    render(await AdminFormsPage());
+    expect(mocks.admin).toHaveBeenCalledOnce();
+    expect(mocks.context).toHaveBeenCalledWith("admin");
+    expect(screen.getAllByRole("textbox")).toHaveLength(3);
+    for (const form of forms) {
+      const row = within(screen.getByRole("heading", { name: form.title }).closest("li")!);
+      expect(row.getByRole("textbox")).toHaveValue(`${window.location.origin}/app/${form.audience}/research-forms/${form.id}`);
+      expect(row.getByRole("button", { name: /^Salin tautan:/ })).toBeVisible();
+      expect(row.getByRole("link", { name: "Lihat instrumen & sumber" })).toHaveAttribute("href", `/app/admin/research-forms/${form.id}`);
+    }
+    for (const form of [draft, closed]) {
+      const row = within(screen.getByRole("heading", { name: form.title }).closest("li")!);
+      expect(row.queryByRole("textbox")).toBeNull();
+      expect(row.queryByRole("button", { name: /^Salin tautan:/ })).toBeNull();
+      expect(row.getByRole("link")).toHaveAttribute("href", `/app/admin/research-forms/${form.id}`);
+    }
+    expect(screen.getByText(/Draft belum dapat dibagikan/)).toBeVisible();
+    expect(screen.getByText(/Penerimaan ditutup. Tautan pengisian tidak tersedia/)).toBeVisible();
+    expect(screen.getByText(/Penerima harus masuk dengan akun sendiri/)).toHaveTextContent("tidak mendaftarkan penerima ke kelas");
+  });
+  it.each(forms)("shares the published $title detail without changing its title or audience", async (form) => {
+    mocks.form.mockResolvedValue(form);
+    render(await AdminFormPage({ params: Promise.resolve({ formId: form.id }) }));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(form.title);
+    const share = within(screen.getByRole("region", { name: "Bagikan angket" }));
+    expect(share.getByRole("textbox")).toHaveValue(`${window.location.origin}/app/${form.audience}/research-forms/${form.id}`);
+    expect(share.getByText(/Penerima harus masuk dengan akun sendiri/)).toHaveTextContent("Tautan tidak membagikan akun, kredensial, atau jawaban");
+  });
+  it.each(["draft", "closed"])("does not expose a recipient URL for a %s detail and preserves publication controls", async (status) => {
+    mocks.form.mockResolvedValue({ ...researchTestForm, status });
+    render(await AdminFormPage({ params: Promise.resolve({ formId: researchTestIds.form }) }));
+    const share = within(screen.getByRole("region", { name: "Bagikan angket" }));
+    expect(share.queryByRole("textbox")).toBeNull();
+    expect(share.queryByRole("button")).toBeNull();
+    expect(screen.getByRole("button", { name: "Publikasikan untuk mahasiswa" })).toBeVisible();
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
+  });
+  it("keeps a closed legacy built-in read-only without a share link or publication control", async () => {
+    mocks.form.mockResolvedValue({ ...researchTestForm, status: "closed", system_key: "student-platform-feedback-v1" });
+    render(await AdminFormPage({ params: Promise.resolve({ formId: researchTestIds.form }) }));
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByText(/Penerimaan ditutup. Tautan pengisian tidak tersedia/)).toBeVisible();
+  });
+  it("retains the close control for a published custom form alongside sharing", async () => {
+    mocks.form.mockResolvedValue(researchTestForm);
+    render(await AdminFormPage({ params: Promise.resolve({ formId: researchTestIds.form }) }));
+    expect(screen.getByRole("button", { name: "Tutup penerimaan jawaban" })).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Salin tautan:/ })).toBeVisible();
+  });
+  it("does not load admin form data when authorization rejects sharing-page access", async () => {
+    mocks.admin.mockRejectedValue(new Error("FORBIDDEN"));
+    await expect(AdminFormsPage()).rejects.toThrow("FORBIDDEN");
+    await expect(AdminFormPage({ params: Promise.resolve({ formId: researchTestIds.form }) })).rejects.toThrow("FORBIDDEN");
+    expect(mocks.forms).not.toHaveBeenCalled(); expect(mocks.form).not.toHaveBeenCalled();
+    expect(mocks.context).not.toHaveBeenCalled();
   });
   it("preserves the custom draft builder and publication workflow", async () => {
     mocks.form.mockResolvedValue({ ...researchTestForm, status: "draft" });

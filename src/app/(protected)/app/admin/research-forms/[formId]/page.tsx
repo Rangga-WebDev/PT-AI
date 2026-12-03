@@ -6,6 +6,7 @@ import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { StudentResearchBuilder, StudentResearchPublication } from "@/features/research/components/student-research-builder";
 import { QuestionnaireSourceInfo } from "@/features/research/components/questionnaire-source-info";
+import { ResearchShareLink, ResearchShareNotice } from "@/features/research/components/research-share-link";
 import { ratingMaximum } from "@/lib/research/questionnaire-source";
 import { requireAdminAccess } from "@/lib/supabase/auth";
 import { getResearchForm, researchContext } from "@/server/repositories/student-research-forms";
@@ -21,6 +22,13 @@ export default async function ManageStudentResearchFormPage({ params }: { params
     <Link href="/app/admin/research-forms" className="mb-6 inline-block text-sm underline underline-offset-4">Semua formulir</Link>
     <PageHeader eyebrow={`${form.audience === "lecturer" ? "Dosen" : "Mahasiswa"} · Versi ${form.version} · ${form.status}`} title={form.title} description={form.system_key ? "Instrumen bawaan: sumber, versi, sasaran responden, dan definisi terkunci. Tidak memerlukan publikasi atau persetujuan dosen." : "Publikasi mengunci judul, petunjuk, dan pertanyaan. Menutup penerimaan tidak menghapus jawaban; membuka kembali tetap memakai versi yang sama."} />
     <div className="max-w-3xl space-y-10">
+      <section aria-labelledby="bagikan-angket" className="space-y-4 border-y border-border py-6">
+        <h2 id="bagikan-angket" className="font-semibold">Bagikan angket</h2>
+        <ResearchShareNotice />
+        {form.status === "published"
+          ? <ResearchShareLink label={`Tautan pengisian untuk ${form.audience === "lecturer" ? "dosen" : "mahasiswa"}`} destination={{ kind: "research-form", audience: form.audience, formId: form.id }} />
+          : <p className="text-sm text-muted-foreground">{form.status === "draft" ? "Draft belum dapat dibagikan. Tinjau dan publikasikan terlebih dahulu." : "Penerimaan ditutup. Tautan pengisian tidak tersedia untuk dibagikan."}</p>}
+      </section>
       <QuestionnaireSourceInfo source={form.source_metadata} />
       {form.status === "draft" && !form.system_key ? <StudentResearchBuilder key={form.version} form={form} /> : <section className="space-y-6" aria-label="Definisi terpublikasi">
         <p className="whitespace-pre-wrap text-sm">{form.instructions}</p>

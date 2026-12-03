@@ -36,9 +36,11 @@ function rpcError(message: string): string {
 export async function startCtTestAction(_prev: FormState, formData: FormData): Promise<FormState> {
   try {
     await requireRoleOrThrow("student");
-    const classId = z.string().uuid("Pilih kelas.").parse(formData.get("classId"));
+    // Class is optional: every active student account may take the open test.
+    const rawClass = formData.get("classId");
+    const classId = rawClass ? z.string().uuid("Kelas tidak valid.").parse(rawClass) : null;
     const supabase = await createClient();
-    const { error } = await supabase.rpc("ct_start", { p_class_id: classId });
+    const { error } = await supabase.rpc("ct_start", { p_class_id: classId as string });
     if (error) return { error: rpcError(error.message) };
     revalidatePath(STUDENT_PATH);
     return { ok: true };

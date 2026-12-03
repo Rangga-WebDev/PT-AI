@@ -47,24 +47,21 @@ export default async function StudentCtTestPage() {
         ))}
 
         {!openSet ? (
-          <p className="border-y border-border py-6 text-sm">Tes belum dibuka. Tunggu arahan dosen atau peneliti.</p>
+          <p className="border-y border-border py-6 text-sm">Tes belum dibuka. Admin dapat membukanya pada menu Tes berpikir kritis.</p>
         ) : finished ? null : current ? (
           <CtTestRunner id={current.id} sheetCode={current.sheetCode} testSet={current.testSet} initialAnswers={current.answers} />
         ) : (
           <ActionForm action={startCtTestAction} submitLabel={startLabel}>
             {() => (
               <div className="flex max-w-md flex-col gap-2">
-                <Label htmlFor="classId">Kelas Anda</Label>
+                <Label htmlFor="classId">Kelas Anda (boleh dikosongkan)</Label>
                 <select
                   id="classId"
                   name="classId"
-                  required
                   defaultValue=""
-                  className="h-9 rounded-lg border border-input bg-transparent px-2.5 text-sm"
+                  className="h-11 rounded-lg border border-input bg-transparent px-2.5 text-sm"
                 >
-                  <option value="" disabled>
-                    — Pilih kelas —
-                  </option>
+                  <option value="">Belum bergabung kelas / tanpa kelas</option>
                   {classes.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} · {c.courseName}
