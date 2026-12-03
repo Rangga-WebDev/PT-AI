@@ -4,10 +4,8 @@ import type { Metadata } from "next";
 
 import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
-import { Label } from "@/components/ui/label";
-import { ActionForm } from "@/features/administration/components/action-form";
+import { CtStartForm } from "@/features/research/components/ct-start-form";
 import { CtTestRunner } from "@/features/research/components/ct-test-runner";
-import { startCtTestAction } from "@/actions/research/respondents";
 import { TEST_SETS } from "@/lib/research/critical-thinking-test";
 import { requireStudentAccess } from "@/lib/supabase/auth";
 import { listClassesForStudent } from "@/server/repositories/classes";
@@ -51,26 +49,7 @@ export default async function StudentCtTestPage() {
         ) : finished ? null : current ? (
           <CtTestRunner id={current.id} sheetCode={current.sheetCode} testSet={current.testSet} initialAnswers={current.answers} />
         ) : (
-          <ActionForm action={startCtTestAction} submitLabel={startLabel}>
-            {() => (
-              <div className="flex max-w-md flex-col gap-2">
-                <Label htmlFor="classId">Kelas Anda (boleh dikosongkan)</Label>
-                <select
-                  id="classId"
-                  name="classId"
-                  defaultValue=""
-                  className="h-11 rounded-lg border border-input bg-transparent px-2.5 text-sm"
-                >
-                  <option value="">Belum bergabung kelas / tanpa kelas</option>
-                  {classes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} · {c.courseName}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </ActionForm>
+          <CtStartForm label={startLabel} classes={classes.map((c) => ({ id: c.id, name: c.name, courseName: c.courseName }))} />
         )}
       </div>
     </PageContainer>
