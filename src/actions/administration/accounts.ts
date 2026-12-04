@@ -14,6 +14,7 @@ import {
 } from "@/lib/validation/academics";
 import {
   createAccount,
+  deleteStudentAccount,
   grantRole,
   revokeRole,
 } from "@/server/services/account-service";
@@ -131,6 +132,40 @@ export async function revokeRoleAction(
 
     revalidatePath("/app/admin/users");
     return { ok: true, message: "Peran berhasil dicabut." };
+  } catch (error) {
+    return toResultState(toActionError(error));
+  }
+}
+
+export async function deleteStudentAccountAction(
+  _prevState: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  try {
+    const admin = await requireAdminAccess();
+    const parsed = z.string().uuid().safeParse(formData.get("profileId"));
+    if (!parsed.success) return { error: "Pengguna tidak valid." };
+    if (parsed.data === admin.id) {
+      return { error: "Anda tidak dapat menghapus akun sendiri." };
+    }
+    if (formData.get("confirm") !== "HAPUS") {
+      return { error: "Ketik HAPUS untuk mengonfirmasi." };
+    }
+
+    const result = await deleteStudentAccount(
+      admin.id,
+      admin.organizationId,
+      parsed.data,
+    );
+
+    revalidatePath("/app/admin/users");
+    return {
+      ok: true,
+      message:
+        result === "deleted"
+          ? "Akun mahasiswa dihapus."
+          : "Akun memiliki data belajar/riset yang dilindungi, jadi dinonaktifkan: tidak bisa login dan perannya dicabut. Data tetap tersimpan.",
+    };
   } catch (error) {
     return toResultState(toActionError(error));
   }

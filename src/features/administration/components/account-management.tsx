@@ -14,6 +14,7 @@ import {
   InlineAction,
 } from "@/features/administration/components/action-form";
 import { TemporaryPasswordReset } from "@/features/auth/components/temporary-password-reset";
+import { DeleteStudentAccount } from "@/features/administration/components/delete-student-account";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -138,6 +139,9 @@ export function ProfileTable({
               </td>
               <td className="px-4 py-3">
                 <div className="flex flex-wrap gap-1.5">
+                  {!profile.isActive ? (
+                    <StatusBadge status="danger">Nonaktif</StatusBadge>
+                  ) : null}
                   {profile.roles.length === 0 ? (
                     <StatusBadge status="danger">Tanpa peran</StatusBadge>
                   ) : (
@@ -178,6 +182,17 @@ export function ProfileTable({
                     <TemporaryPasswordReset
                       subjectName={profile.fullName}
                       action={() => resetUserPasswordAction(profile.id)}
+                    />
+                  </div>
+                ) : null}
+                {profile.id !== currentUserId &&
+                profile.roles.includes("student") &&
+                !profile.roles.includes("admin") &&
+                !profile.roles.includes("lecturer") ? (
+                  <div className="mt-2">
+                    <DeleteStudentAccount
+                      profileId={profile.id}
+                      name={profile.fullName}
                     />
                   </div>
                 ) : null}

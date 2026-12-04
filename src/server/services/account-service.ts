@@ -163,6 +163,80 @@ export async function grantRole(
   );
 }
 
+export type DeleteStudentResult = "deleted" | "deactivated";
+
+/**
+ * Menghapus akun mahasiswa. Jika akun sudah memiliki data yang dilindungi
+ * (riwayat belajar/riset append-only), penghapusan ditolak basis data; akun
+ * kemudian dinonaktifkan: login diblokir dan peran dicabut, data tetap utuh.
+ */
+export async function deleteStudentAccount(
+  actorId: string,
+  organizationId: string,
+  profileId: string,
+): Promise<DeleteStudentResult> {
+  return withAuditedAdmin(
+    {
+      actorId,
+      action: "account.delete_student",
+      subjectTable: "profiles",
+      subjectId: profileId,
+    },
+    async (admin) => {
+      const { data: profile } = await admin
+        .from("profiles")
+        .select("id, organization_id, role_assignments!profile_id(revoked_at, roles(key))")
+        .eq("id", profileId)
+        .maybeSingle();
+
+      if (!profile || profile.organization_id !== organizationId) {
+        throw new AppError("NOT_FOUND", "Pengguna tidak ditemukan.");
+      }
+
+      const assignments = (profile.role_assignments ?? []) as unknown as {
+        revoked_at: string | null;
+        roles: { key: string } | null;
+      }[];
+      const keys = assignments.map((a) => a.roles?.key);
+      const activeKeys = assignments
+        .filter((a) => a.revoked_at === null)
+        .map((a) => a.roles?.key);
+      if (activeKeys.includes("admin") || activeKeys.includes("lecturer")) {
+        throw new AppError(
+          "AUTHORIZATION",
+          "Hanya akun mahasiswa yang dapat dihapus dari sini.",
+        );
+      }
+      if (!keys.includes("student")) {
+        throw new AppError("AUTHORIZATION", "Akun ini bukan akun mahasiswa.");
+      }
+
+      const { error: deleteError } =
+        await admin.auth.admin.deleteUser(profileId);
+      if (!deleteError) return "deleted";
+
+      const { error: banError } = await admin.auth.admin.updateUserById(
+        profileId,
+        { ban_duration: "876000h" },
+      );
+      if (banError) {
+        throw new AppError(
+          "UNEXPECTED",
+          "Akun gagal dihapus maupun dinonaktifkan.",
+          `${deleteError.message}; ${banError.message}`,
+        );
+      }
+      await admin.from("profiles").update({ is_active: false }).eq("id", profileId);
+      await admin
+        .from("role_assignments")
+        .update({ revoked_at: new Date().toISOString(), revoked_by: actorId })
+        .eq("profile_id", profileId)
+        .is("revoked_at", null);
+      return "deactivated";
+    },
+  );
+}
+
 /** Pencabutan peran mengisi revoked_at, bukan menghapus baris (jejak tetap ada). */
 export async function revokeRole(
   actorId: string,
