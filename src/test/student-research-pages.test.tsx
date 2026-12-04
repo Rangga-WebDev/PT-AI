@@ -76,8 +76,9 @@ describe("proposal questionnaire dashboards and pages", () => {
     render(await ResearchFormPage({ audience: "student", formId: forms[0]!.id }));
     expect(screen.getByRole("status")).toHaveTextContent("Belum diisi · draft baru, belum tersimpan");
     expect(screen.getByLabelText("Universitas asal")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Kumpulkan jawaban" })).toBeVisible();
     expect(screen.getByText("Institusi akun / tenant: Institusi Akun")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Simpan draft" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Simpan draft dulu" })).toBeVisible();
   });
   it("keeps final/withdrawn snapshots read-only and removes withdrawal/edit controls once withdrawn", async () => {
     const response = { ...researchTestResponse(), withdrawn_at: "2026-12-03T10:00:00Z" };

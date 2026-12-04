@@ -14,14 +14,15 @@ import { StudentResearchBuilder } from "@/features/research/components/student-r
 import { StudentResearchWithdrawal } from "@/features/research/components/student-research-withdrawal";
 
 describe("student research UI", () => {
-  it("defaults to draft and makes final submission an explicit choice with attestation", async () => {
+  it("offers a direct submit button and lists missing items next to it", async () => {
+    mocks.save.mockClear();
     render(<StudentResearchResponseForm form={researchTestForm} response={null} />);
-    expect(screen.getByRole("button", { name: "Simpan draft" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Simpan draft dulu" })).toBeVisible();
     const consent = screen.getByRole("checkbox"); expect(consent).not.toBeChecked();
-    await userEvent.click(screen.getByLabelText(/Kirim final —/));
-    expect(screen.getByRole("button", { name: "Kirim final dan kunci jawaban" })).toBeVisible();
-    expect(consent).toBeRequired();
-    expect(screen.getByLabelText("Universitas asal")).toBeRequired();
+    await userEvent.click(screen.getByRole("button", { name: "Kumpulkan jawaban" }));
+    expect(await screen.findByText(/Belum bisa dikumpulkan/)).toBeVisible();
+    expect(screen.getByText(/Universitas asal · Fakultas/)).toBeVisible();
+    expect(mocks.save).not.toHaveBeenCalled();
     expect(screen.queryByLabelText(/nama akun/i)).toBeNull();
   });
   it("shows every final answer and distinguishes account institution from reported university", () => {
@@ -46,7 +47,7 @@ describe("student research UI", () => {
     const answer = screen.getByRole("textbox", { name: researchTestForm.questions[1]!.text });
     await user.type(university, "Universitas saya");
     await user.type(answer, "Jawaban yang belum tersimpan");
-    await user.click(screen.getByRole("button", { name: "Simpan draft" }));
+    await user.click(screen.getByRole("button", { name: "Simpan draft dulu" }));
     expect(await screen.findByText("Lengkapi jawaban wajib.")).toBeVisible();
     expect(university).toHaveValue("Universitas saya");
     expect(answer).toHaveValue("Jawaban yang belum tersimpan");
