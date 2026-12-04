@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { FocusLock } from "@/features/research/components/focus-lock";
 import { IDENTIFIED_CONSENT_STATEMENT } from "@/lib/research/student-forms";
 import { ratingLabels, ratingMaximum } from "@/lib/research/questionnaire-source";
 import type { StudentResearchForm, StudentResearchResponse } from "@/server/repositories/student-research-forms";
@@ -52,7 +53,7 @@ export function StudentResearchResponseForm({ form, response }: { form: StudentR
     if (problems.length) event.preventDefault();
   }
 
-  return <form action={action} className="flex flex-col gap-6" noValidate>
+  return <FocusLock><form action={action} className="flex flex-col gap-6" noValidate>
     <input type="hidden" name="formId" value={form.id} />
     <input type="hidden" name="audience" value={form.audience} />
     <input type="hidden" name="revision" value={response?.revision ?? 0} />
@@ -90,5 +91,5 @@ export function StudentResearchResponseForm({ form, response }: { form: StudentR
     </div>
     <Buttons onSubmitClick={checkBeforeSubmit} />
     <p className="text-sm text-muted-foreground">“Kumpulkan jawaban” mengirim ke admin dan mengunci jawaban. “Simpan draft dulu” hanya menyimpan untuk dilanjutkan nanti dan belum terlihat oleh admin.</p>
-  </form>;
+  </form></FocusLock>;
 }

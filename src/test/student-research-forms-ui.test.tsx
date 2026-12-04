@@ -7,6 +7,7 @@ import { PROPOSAL_QUESTIONNAIRES } from "@/lib/research/proposal-questionnaires"
 import { IDENTIFIED_CONSENT_STATEMENT } from "@/lib/research/student-forms";
 const mocks = vi.hoisted(() => ({ save: vi.fn(async () => ({ error: "Lengkapi jawaban wajib." })), withdraw: vi.fn(async () => ({ error: "Konfirmasikan penarikan." })) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/features/research/components/focus-lock", () => ({ FocusLock: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/actions/research/student-forms", () => ({ saveStudentResearchResponseAction: mocks.save, saveStudentResearchFormAction: mocks.save, setStudentResearchFormStatusAction: vi.fn(), withdrawStudentResearchResponseAction: mocks.withdraw }));
 import { StudentResearchResponseForm } from "@/features/research/components/student-research-response-form";
 import { StudentResearchResponseDetail } from "@/features/research/components/student-research-response-detail";

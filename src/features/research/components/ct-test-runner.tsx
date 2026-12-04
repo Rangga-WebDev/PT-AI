@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { saveCtTest } from "@/actions/research/respondents";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { FocusLock } from "@/features/research/components/focus-lock";
 import { ITEMS, PASSAGES, STUDENT_INSTRUCTIONS, TEST_SETS, type TestSet } from "@/lib/research/critical-thinking-test";
 
 /** Lembar Instrumen 1 untuk mahasiswa: simpan otomatis tiap 20 detik dan saat kirim. */
@@ -43,10 +44,10 @@ export function CtTestRunner({
   }, [id]);
 
   const empty = ITEMS.filter((it) => !answers[String(it.no)]?.trim()).length;
+  const [confirming, setConfirming] = useState(false);
 
   async function submit() {
-    if (empty > 0 && !window.confirm(`${empty} butir masih kosong. Tetap kumpulkan? Lembar tidak dapat diubah setelah dikumpulkan.`)) return;
-    if (empty === 0 && !window.confirm("Kumpulkan lembar? Jawaban tidak dapat diubah setelahnya.")) return;
+    setConfirming(false);
     setBusy(true);
     const r = await saveCtTest(id, answers, true);
     setBusy(false);
@@ -63,6 +64,7 @@ export function CtTestRunner({
   }
 
   return (
+    <FocusLock>
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-1 text-sm">
         <p>
@@ -103,13 +105,28 @@ export function CtTestRunner({
       ))}
 
       <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-border bg-background py-3">
-        <Button type="button" onClick={submit} disabled={busy}>
-          {busy ? "Mengirim…" : "Kumpulkan lembar"}
-        </Button>
+        {confirming ? (
+          <>
+            <span className="text-sm">
+              {empty > 0 ? `${empty} butir masih kosong. ` : ""}Kumpulkan sekarang? Jawaban tidak dapat diubah setelahnya.
+            </span>
+            <Button type="button" onClick={submit} disabled={busy}>
+              {busy ? "Mengirim…" : "Ya, kumpulkan"}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setConfirming(false)} disabled={busy}>
+              Batal
+            </Button>
+          </>
+        ) : (
+          <Button type="button" onClick={() => setConfirming(true)} disabled={busy}>
+            {busy ? "Mengirim…" : "Kumpulkan lembar"}
+          </Button>
+        )}
         <span className="text-xs text-muted-foreground">
           {ITEMS.length - empty}/{ITEMS.length} butir terisi{status ? ` · ${status}` : ""}
         </span>
       </div>
     </div>
+    </FocusLock>
   );
 }

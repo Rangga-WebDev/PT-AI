@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({ context: vi.fn(), forms: vi.fn(), responses: v
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); }, useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/lib/supabase/auth", () => ({ requireAdminAccess: mocks.admin }));
+vi.mock("@/features/research/components/focus-lock", () => ({ FocusLock: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/actions/research/student-forms", () => ({ saveStudentResearchResponseAction: vi.fn(), withdrawStudentResearchResponseAction: vi.fn(), saveStudentResearchFormAction: vi.fn(), setStudentResearchFormStatusAction: vi.fn() }));
 vi.mock("@/server/repositories/student-research-forms", () => ({ researchContext: mocks.context, listResearchForms: mocks.forms, listOwnResearchResponses: mocks.responses, getResearchForm: mocks.form, getOwnResearchResponse: mocks.own, getAccountInstitution: mocks.institution, listSubmittedResearchResponses: mocks.submitted }));
 
