@@ -27,6 +27,15 @@ describe("research full-download route", () => {
     expect(result.submissions[0]).toEqual({ ...researchTestResponse(), questionnaire_score: null });
     expect(result.count).toBe(1);
   });
+  it("returns a private Excel workbook for dissertation data", async () => {
+    const response = await GET(new Request("https://example.test/api/research/student-forms/export?format=xlsx&privacy=analysis"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("spreadsheetml");
+    expect(response.headers.get("content-disposition")).toContain("data-angket-disertasi-tersamar.xlsx");
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    expect([...bytes.slice(0, 4)]).toEqual([0x50, 0x4b, 0x03, 0x04]);
+  });
   it.each(["format=xml", "limit=10", "formId=a", "after=x", "format=csv&format=json", "privacy=public", "privacy=analysis&privacy=identified"])("rejects unsupported/limiting parameters: %s", async (query) => {
     const response = await GET(new Request(`https://example.test/api/research/student-forms/export?${query}`));
     expect(response.status).toBe(400); expect(mocks.export).not.toHaveBeenCalled();
