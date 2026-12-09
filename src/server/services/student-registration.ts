@@ -25,6 +25,11 @@ export function registrationClientIp(
     const value = headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
     return value && isIP(value) ? value : null;
   }
+  // Netlify menimpa header ini di tepi jaringan; klien tidak dapat memalsukannya.
+  if (process.env.NETLIFY === "true" || process.env.HOSTING_PROVIDER === "netlify") {
+    const value = headers.get("x-nf-client-connection-ip")?.trim();
+    return value && isIP(value) ? value : null;
+  }
   return process.env.NODE_ENV !== "production" ? "127.0.0.1" : null;
 }
 

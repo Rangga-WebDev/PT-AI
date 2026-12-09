@@ -193,4 +193,19 @@ describe("pendaftaran mahasiswa melalui server", () => {
       ),
     ).toBe("203.0.113.2");
   });
+  it("memakai header IP Netlify dan mengabaikan x-forwarded-for", () => {
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("HOSTING_PROVIDER", "netlify");
+    expect(
+      registrationClientIp(new Headers({ "x-forwarded-for": "203.0.113.1" })),
+    ).toBeNull();
+    expect(
+      registrationClientIp(
+        new Headers({
+          "x-nf-client-connection-ip": "203.0.113.3",
+          "x-forwarded-for": "203.0.113.1",
+        }),
+      ),
+    ).toBe("203.0.113.3");
+  });
 });
