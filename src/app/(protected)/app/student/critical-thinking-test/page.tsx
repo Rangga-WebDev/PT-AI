@@ -6,17 +6,22 @@ import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { CtStartForm } from "@/features/research/components/ct-start-form";
 import { CtTestRunner } from "@/features/research/components/ct-test-runner";
+import { OwnCtScores } from "@/features/research/components/own-ct-scores";
 import { TEST_SETS } from "@/lib/research/critical-thinking-test";
 import { requireStudentAccess } from "@/lib/supabase/auth";
 import { listClassesForStudent } from "@/server/repositories/classes";
-import { getOwnCtSheets } from "@/server/repositories/research-recap";
+import { getOwnCtScores, getOwnCtSheets } from "@/server/repositories/research-recap";
 
 export const metadata: Metadata = { title: "Tes berpikir kritis" };
 export const dynamic = "force-dynamic";
 
 export default async function StudentCtTestPage() {
   const user = await requireStudentAccess();
-  const [{ openSet, sheets }, classes] = await Promise.all([getOwnCtSheets(user.id), listClassesForStudent(user.id)]);
+  const [{ openSet, sheets }, classes, scores] = await Promise.all([
+    getOwnCtSheets(user.id),
+    listClassesForStudent(user.id),
+    getOwnCtScores().catch(() => []),
+  ]);
   // Uji coba terbatas (AB): kedua perangkat dikerjakan berurutan; urutan diatur server.
   const inScope = openSet === "AB" ? sheets : sheets.filter((s) => s.testSet === openSet);
   const current = inScope.find((s) => !s.submittedAt);
@@ -38,6 +43,7 @@ export default async function StudentCtTestPage() {
         description="Tes uraian 12 butir. Lembar Anda diberi kode acak; penilai hanya melihat kode, bukan nama Anda."
       />
       <div className="flex flex-col gap-6">
+        <OwnCtScores scores={scores} />
         {sheets.filter((s) => s.submittedAt).map((s) => (
           <p key={s.id} className="text-sm text-muted-foreground">
             {TEST_SETS[s.testSet].label} sudah dikumpulkan · kode <span className="font-mono">{s.sheetCode}</span>

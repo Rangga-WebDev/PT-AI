@@ -199,6 +199,17 @@ export async function getOwnCtSheets(studentId: string) {
   };
 }
 
+/** Skor primer lembar milik mahasiswa yang sedang masuk; kosong bila belum dinilai. */
+export async function getOwnCtScores(): Promise<{ sheetCode: string; testSet: TestSet; rater: string; total: number; grade: number; scoredAt: string }[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("ct_own_scores");
+  if (error) throw toDatabaseError(error, "researchRecap.ownScores");
+  return (data ?? []).map((r) => {
+    const scored = scoreSheet(r.marks as unknown as SheetMarks);
+    return { sheetCode: r.sheet_code, testSet: r.test_set as TestSet, rater: r.rater_name, total: scored.total, grade: scored.grade, scoredAt: r.scored_at };
+  });
+}
+
 /** Kode lembar terkumpul untuk penilai (tanpa identitas). */
 export async function listSubmittedSheetCodes(): Promise<{ sheetCode: string; testSet: string }[]> {
   const supabase = await createClient();

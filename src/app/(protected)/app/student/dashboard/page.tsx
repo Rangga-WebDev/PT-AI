@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/states/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { ProposalQuestionnaireDashboard } from "@/features/research/components/proposal-questionnaire-dashboard";
+import { OwnCtScores } from "@/features/research/components/own-ct-scores";
 import { summarizeDimensions } from "@/lib/analytics/aggregate";
 import { formatGrade } from "@/lib/grades/recap";
 import { requireStudentAccess } from "@/lib/supabase/auth";
@@ -20,6 +21,7 @@ import { listDimensionMeasurements } from "@/server/repositories/analytics";
 import { listStudentUnits } from "@/server/repositories/content";
 import { listStudentGrades } from "@/server/repositories/grades";
 import { listPendingSourcesForStudent } from "@/server/repositories/sources";
+import { getOwnCtScores } from "@/server/repositories/research-recap";
 
 export const metadata: Metadata = {
   title: "Dashboard mahasiswa",
@@ -32,11 +34,12 @@ function fmtScore(n: number) {
 export default async function StudentDashboardPage() {
   const user = await requireStudentAccess();
 
-  const [units, pendingSources, measurements, grades] = await Promise.all([
+  const [units, pendingSources, measurements, grades, ctScores] = await Promise.all([
     listStudentUnits(undefined, 64),
     listPendingSourcesForStudent(user.id),
     listDimensionMeasurements(user.id),
     listStudentGrades(user.id),
+    getOwnCtScores().catch(() => []),
   ]);
   const activeUnit = units[0] ?? null;
   const dimensions = summarizeDimensions(measurements);
@@ -114,6 +117,12 @@ export default async function StudentDashboardPage() {
         <section aria-labelledby="instrumen-mahasiswa" className="space-y-3 border-y border-border py-5">
           <h2 id="instrumen-mahasiswa" className="font-heading text-h4 font-semibold">Instrumen mahasiswa</h2>
           <ProposalQuestionnaireDashboard audience="student" />
+          {ctScores.length > 0 ? (
+            <div className="space-y-2 pt-2">
+              <h3 className="text-sm font-semibold">Nilai tes berpikir kritis</h3>
+              <OwnCtScores scores={ctScores} />
+            </div>
+          ) : null}
           <div className="flex flex-col items-start gap-3 text-sm sm:flex-row sm:gap-6">
             <Link href="/app/student/critical-thinking-test" className="underline underline-offset-4">Tes berpikir kritis · Instrumen 1</Link>
           </div>

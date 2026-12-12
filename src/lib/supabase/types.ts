@@ -4072,6 +4072,10 @@ export type Database = {
         Returns: { sheet_code: string; test_set: string; study_group: string | null; answers: Json; submitted_at: string }[];
       };
       ct_sheet_codes: { Args: never; Returns: { sheet_code: string; test_set: string; submitted_at: string }[] };
+      ct_own_scores: {
+        Args: never;
+        Returns: { sheet_code: string; test_set: string; rater_name: string; marks: Json; scored_at: string }[];
+      };
       exam_start: { Args: { p_exam_id: string }; Returns: Json };
       exam_save: { Args: { p_attempt_id: string; p_answers: Json }; Returns: Json };
       exam_violation: { Args: { p_attempt_id: string; p_kind: string }; Returns: Json };
