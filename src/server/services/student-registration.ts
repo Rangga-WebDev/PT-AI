@@ -30,6 +30,11 @@ export function registrationClientIp(
     const value = headers.get("x-nf-client-connection-ip")?.trim();
     return value && isIP(value) ? value : null;
   }
+  // nginx di VPS menimpa X-Real-IP dengan $remote_addr, sehingga tidak dapat dipalsukan klien.
+  if (process.env.HOSTING_PROVIDER === "self") {
+    const value = headers.get("x-real-ip")?.trim();
+    return value && isIP(value) ? value : null;
+  }
   return process.env.NODE_ENV !== "production" ? "127.0.0.1" : null;
 }
 

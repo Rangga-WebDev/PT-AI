@@ -208,4 +208,15 @@ describe("pendaftaran mahasiswa melalui server", () => {
       ),
     ).toBe("203.0.113.3");
   });
+  it("memakai X-Real-IP dari nginx pada VPS sendiri", () => {
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("NETLIFY", "");
+    vi.stubEnv("HOSTING_PROVIDER", "self");
+    expect(
+      registrationClientIp(new Headers({ "x-forwarded-for": "203.0.113.1" })),
+    ).toBeNull();
+    expect(
+      registrationClientIp(new Headers({ "x-real-ip": "203.0.113.4" })),
+    ).toBe("203.0.113.4");
+  });
 });

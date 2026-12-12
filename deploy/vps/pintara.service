@@ -1,0 +1,19 @@
+[Unit]
+Description=PINTARA (Next.js)
+After=network.target
+
+[Service]
+Type=simple
+User=pintara
+WorkingDirectory=/opt/pintara/app
+EnvironmentFile=/opt/pintara/.env.production
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/env node node_modules/next/dist/bin/next start -p 3100 -H 127.0.0.1
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
