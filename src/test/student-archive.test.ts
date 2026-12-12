@@ -71,6 +71,13 @@ describe("student PDF archive", () => {
 
   it("normalises campus spelling and unsafe file names", () => {
     expect(campusNames(["Unismuh", "UNISMUH", "Unismuh"]).get("unismuh")).toBe("Unismuh");
+    const real = campusNames(["Universitas Muhammadiyah Makassar", "Universitas Muhammadiyah Makassar", "UNIVERSITAS MUHAMADIYAH MAKASSAR",
+      "Universitas Muhammadiaya Makassar", "Muhammadiyah makkasar", "universitas Muhammadyah makassar", "Universitas Muhammadiyah Bone", "Universitas Negeri Makassar"]);
+    for (const typo of ["universitas muhamadiyah makassar", "universitas muhammadiaya makassar", "muhammadiyah makkasar", "universitas muhammadyah makassar"]) {
+      expect(real.get(typo)).toBe("Universitas Muhammadiyah Makassar");
+    }
+    expect(real.get("universitas muhammadiyah bone")).toBe("Universitas Muhammadiyah Bone");
+    expect(real.get("universitas negeri makassar")).toBe("Universitas Negeri Makassar");
     expect(safeName('a/b:c*?"<>|. ', "x")).toBe("a b c");
     expect(safeName("   ", "Tanpa NIM")).toBe("Tanpa NIM");
   });

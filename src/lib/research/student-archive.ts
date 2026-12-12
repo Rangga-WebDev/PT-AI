@@ -29,20 +29,42 @@ export function safeName(text: string, fallback: string): string {
   return cleaned || fallback;
 }
 
-/** Ejaan kampus yang hanya berbeda huruf besar/spasi digabung ke ejaan yang paling sering dipakai. */
+/** Kunci pembanding kampus: huruf kecil saja, tanpa kata "universitas". */
+export function campusKey(value: string): string {
+  return value.toLowerCase().replace(/\buniv(ersitas|\.)?\b/g, "").replace(/[^a-z]/g, "");
+}
+
+function editDistance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]!;
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = row[j]!;
+      row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = tmp;
+    }
+  }
+  return row[b.length]!;
+}
+
+/** Ejaan kampus yang hanya beda huruf besar, spasi, atau salah ketik kecil digabung ke ejaan yang paling sering dipakai. */
 export function campusNames(values: string[]): Map<string, string> {
-  const counts = new Map<string, Map<string, number>>();
+  const variants = new Map<string, number>();
   for (const value of values) {
     const display = value.trim().replace(/\s+/g, " ");
-    if (!display) continue;
-    const key = display.toLowerCase();
-    const variants = counts.get(key) ?? new Map<string, number>();
-    variants.set(display, (variants.get(display) ?? 0) + 1);
-    counts.set(key, variants);
+    if (display) variants.set(display, (variants.get(display) ?? 0) + 1);
   }
   const capitals = (s: string) => s.replace(/[^A-Z]/g, "").length;
+  const ordered = [...variants.entries()].sort((a, b) => b[1] - a[1] || capitals(b[0]) - capitals(a[0]) || a[0].localeCompare(b[0]));
+  const clusters: { key: string; display: string }[] = [];
   const result = new Map<string, string>();
-  for (const [key, variants] of counts) result.set(key, [...variants.entries()].sort((a, b) => b[1] - a[1] || capitals(b[0]) - capitals(a[0]) || a[0].localeCompare(b[0]))[0]![0]);
+  for (const [display] of ordered) {
+    const key = campusKey(display);
+    const match = clusters.find((c) => c.key === key || (key.length >= 8 && editDistance(c.key, key) <= Math.max(2, Math.floor(Math.max(c.key.length, key.length) * 0.15))));
+    if (!match) clusters.push({ key, display });
+    result.set(display.toLowerCase(), (match ?? clusters.at(-1)!).display);
+  }
   return result;
 }
 
