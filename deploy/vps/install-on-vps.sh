@@ -22,7 +22,7 @@ du -sh "/root/pintara-backup/$TS"
 echo "== 2/5 Unduh kode =="
 mkdir -p "$RELEASE"
 curl -fsSL "https://codeload.github.com/$REPO/tar.gz/refs/heads/main" | tar -xz --strip-components=1 -C "$RELEASE"
-rm -rf "$RELEASE/contoh validator " "$RELEASE/e2e"
+# e2e/ tetap ada: pemeriksaan TypeScript saat build ikut memuat fixture-nya.
 chown -R pintara:pintara "$RELEASE"
 
 echo "== 3/5 Build (dibatasi 1.5 GB agar JAFUNG tidak terganggu) =="
