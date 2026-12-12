@@ -5,12 +5,13 @@ After=network.target
 [Service]
 Type=simple
 User=pintara
-WorkingDirectory=/opt/pintara/app
+WorkingDirectory=/opt/pintara/current
 EnvironmentFile=/opt/pintara/.env.production
 Environment=NODE_ENV=production
-ExecStart=/usr/bin/env node node_modules/next/dist/bin/next start -p 3100 -H 127.0.0.1
+ExecStart=/usr/local/bin/node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100
 Restart=always
 RestartSec=5
+MemoryMax=900M
 NoNewPrivileges=true
 ProtectSystem=full
 PrivateTmp=true
