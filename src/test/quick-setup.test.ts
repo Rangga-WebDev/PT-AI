@@ -104,6 +104,7 @@ function request() {
     classId: CLASS_ID,
     resourceId: RESOURCE_ID,
     documentType: "rps" as const,
+    preferredEngine: "auto" as const,
   };
 }
 
@@ -240,7 +241,8 @@ describe("validasi keluaran AI", () => {
 
     const result = await generateQuickSetupDraft(request());
 
-    expect(result).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected" } });
+    expect(result).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected", externalFailureCategory: "invalid_output" } });
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it("mengganti keluaran yang tidak lolos skema dengan ekstraksi mandiri", async () => {
@@ -250,7 +252,18 @@ describe("validasi keluaran AI", () => {
 
     const result = await generateQuickSetupDraft(request());
 
-    expect(result).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected" } });
+    expect(result).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected", externalFailureCategory: "invalid_output" } });
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("membedakan kutipan RPS rekaan dari JSON yang rusak", async () => {
+    setProvider(stubProvider(JSON.stringify({
+      ...VALID_OUTPUT,
+      meetings: [{ ...VALID_OUTPUT.meetings[0], sourceExcerpt: "Kutipan rekaan bukan bagian sumber." }],
+    })));
+    const result = await generateQuickSetupDraft(request());
+    expect(result).toMatchObject({ ok: true, provenance: { fallbackReason: "external_rejected", externalFailureCategory: "untraceable_output" } });
+    expect(JSON.stringify(result)).not.toContain("Kutipan rekaan");
   });
 
   it("menolak dimensi berpikir kritis di luar enam yang sah", async () => {
@@ -395,7 +408,15 @@ describe("generator enam unit PINTARA", () => {
         JSON.stringify({ kind: "six_unit_plan", units: [], warnings: [] }),
       ),
     );
-    expect(await generateSixUnitDraft(sixRequest())).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected" } });
+    expect(await generateSixUnitDraft(sixRequest())).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected", externalFailureCategory: "invalid_output" } });
+  });
+
+  it("mencatat JSON enam unit yang rusak sebagai invalid_output", async () => {
+    setProvider(stubProvider("private-key-secret bukan JSON"));
+    const result = await generateSixUnitDraft(sixRequest());
+    expect(result).toMatchObject({ ok: true, provenance: { externalFailureCategory: "invalid_output" } });
+    expect(JSON.stringify(result)).not.toContain("private-key-secret");
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it("menolak kutipan yang tidak berasal dari sumber", async () => {
@@ -405,7 +426,7 @@ describe("generator enam unit PINTARA", () => {
       "Kutipan rekaan yang tidak ada pada isi dokumen.";
     setProvider(stubProvider(JSON.stringify(valid.draft)));
     const result = await generateSixUnitDraft(sixRequest());
-    expect(result).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected" } });
+    expect(result).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected", externalFailureCategory: "untraceable_output" } });
     if (result.ok) expect(result.draft.units.every((unit) => resource().data.extracted_text.includes(unit.sourceExcerpt))).toBe(true);
   });
 
@@ -431,8 +452,37 @@ describe("generator enam unit PINTARA", () => {
         return [];
       },
     });
-    expect(await generateSixUnitDraft(sixRequest())).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected" } });
+    expect(await generateSixUnitDraft(sixRequest())).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_rejected", externalFailureCategory: "invalid_request" } });
     expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it.each(["missing", "mandiri"] as const)("kedua generator memakai mandiri untuk pilihan %s meski key dan provider tersedia", async (choice) => {
+    vi.stubEnv("AI_PROVIDER_MODE", "gemini"); vi.stubEnv("GEMINI_API_KEY", "not-a-real-key");
+    const generateStructured = vi.fn().mockRejectedValue(new Error("must not run"));
+    setProvider({ generateStructured, embed: vi.fn() });
+    const input = {
+      classId: CLASS_ID, resourceId: RESOURCE_ID, moduleId, documentType: "rps" as const,
+      instruction: "Ubah fokus sesuai instruksi bebas",
+      ...(choice === "mandiri" ? { preferredEngine: "mandiri" as const } : {}),
+    };
+    for (const result of [await generateQuickSetupDraft(input), await generateSixUnitDraft(input)]) {
+      expect(result).toMatchObject({ ok: true, provenance: { preferredEngine: "mandiri", model: MANDIRI_MODEL, fallbackReason: "mandiri_selected" } });
+      if (!result.ok) throw new Error("fixture gagal");
+      expect(result.provenance).not.toHaveProperty("externalFailureCategory");
+      expect(result.provenance.instruction).toBe(input.instruction);
+      expect(result.draft.warnings.join(" ")).toContain("Instruksi bebas tidak ditafsirkan");
+    }
+    expect(generateStructured).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("mandiri tetap menolak sumber pendek dan tidak mencoba provider sebagai pengganti", async () => {
+    const generateStructured = vi.fn().mockRejectedValue(new Error("must not run"));
+    setProvider({ generateStructured, embed: vi.fn() });
+    const original = maybeSingle.getMockImplementation()!;
+    maybeSingle.mockImplementation((table: string) => table === "learning_resources" ? resource({ extracted_text: "Judul.pdf" }) : original(table));
+    expect(await generateSixUnitDraft({ ...sixRequest(), preferredEngine: "mandiri" })).toEqual({ ok: false, reason: "insufficient_source" });
+    expect(generateStructured).not.toHaveBeenCalled();
   });
 
   it("menjalankan kedua layanan tanpa key dan menolak sumber unit yang terlalu pendek", async () => {
@@ -450,6 +500,6 @@ describe("generator enam unit PINTARA", () => {
     setProvider({ ...stubProvider(""), generateStructured: () => new Promise(() => {}) });
     const pending = kind === "rps" ? generateQuickSetupDraft(request()) : generateSixUnitDraft(sixRequest());
     await vi.advanceTimersByTimeAsync(PROVIDER_TIMEOUT_MS);
-    expect(await pending).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_timeout", sourceTextHash: expect.stringMatching(/^[a-f0-9]{64}$/) } });
+    expect(await pending).toMatchObject({ ok: true, provenance: { model: MANDIRI_MODEL, fallbackReason: "external_timeout", externalFailureCategory: "timeout", sourceTextHash: expect.stringMatching(/^[a-f0-9]{64}$/) } });
   });
 });

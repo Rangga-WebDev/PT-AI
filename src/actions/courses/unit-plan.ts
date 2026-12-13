@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import type { FormState } from "@/actions/administration/accounts";
+import { draftEngineExplanation, preferredEngineSchema } from "@/lib/agents/engine-diagnostics";
 import {
   hasTraceableUnitExcerpts,
   unitPlanMetadataSchema,
@@ -30,6 +31,7 @@ const generateSchema = z.object({
   classId: z.uuid("Kelas tidak valid."),
   moduleId: z.uuid("Pilih pertemuan tujuan."),
   resourceId: z.uuid("Pilih materi sumber."),
+  preferredEngine: preferredEngineSchema.default("mandiri"),
   instruction: z
     .string()
     .trim()
@@ -72,6 +74,7 @@ export async function generateUnitPlanAction(
       classId: formData.get("classId"),
       moduleId: formData.get("moduleId"),
       resourceId: formData.get("resourceId"),
+      preferredEngine: formData.get("preferredEngine") ?? undefined,
       instruction: formData.get("instruction") ?? "",
     });
     if (!input.success)
@@ -100,7 +103,9 @@ export async function generateUnitPlanAction(
           instruction: provenance.instruction,
           sourceTextHash: provenance.sourceTextHash,
           truncated: provenance.truncated,
+          preferredEngine: input.data.preferredEngine,
           fallbackReason: provenance.fallbackReason ?? null,
+          ...(provenance.externalFailureCategory ? { externalFailureCategory: provenance.externalFailureCategory } : {}),
         },
         output: JSON.stringify(result.draft),
         model: provenance.model,
@@ -114,7 +119,7 @@ export async function generateUnitPlanAction(
     refresh(input.data.classId);
     return {
       ok: true,
-      message: "Enam unit tersusun sebagai draf untuk ditinjau.",
+      message: `Enam unit tersusun sebagai draf untuk ditinjau. ${draftEngineExplanation(provenance.model, provenance)}`,
       redirectTo: `/app/lecturer/classes/${input.data.classId}/builder/drafts/${data.id}`,
     };
   } catch (error) {

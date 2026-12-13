@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { containsQuote } from "@/lib/agents/engine";
+import { draftEngineExplanation, preferredEngineSchema } from "@/lib/agents/engine-diagnostics";
 
 import {
   quickSetupDraftSchema,
@@ -37,6 +38,7 @@ const generateSchema = z.object({
   documentType: z.enum(QUICK_SETUP_DOCUMENT_TYPES, {
     message: "Jenis dokumen tidak dikenal.",
   }),
+  preferredEngine: preferredEngineSchema.default("mandiri"),
   instruction: z.string().trim().max(1000).optional(),
 });
 
@@ -63,6 +65,7 @@ export async function generateQuickSetupDraftAction(
       classId: formData.get("classId"),
       resourceId: formData.get("resourceId"),
       documentType: formData.get("documentType"),
+      preferredEngine: formData.get("preferredEngine") ?? undefined,
       instruction: formData.get("instruction") ?? undefined,
     });
 
@@ -80,6 +83,7 @@ export async function generateQuickSetupDraftAction(
       classId: parsed.data.classId,
       resourceId: parsed.data.resourceId,
       documentType: parsed.data.documentType,
+      preferredEngine: parsed.data.preferredEngine,
       instruction: parsed.data.instruction,
     });
 
@@ -105,7 +109,9 @@ export async function generateQuickSetupDraftAction(
         checksum: provenance.checksum,
         extractedAt: provenance.extractedAt,
         truncated: provenance.truncated,
+        preferredEngine: parsed.data.preferredEngine,
         fallbackReason: provenance.fallbackReason ?? null,
+        ...(provenance.externalFailureCategory ? { externalFailureCategory: provenance.externalFailureCategory } : {}),
         sourceTextHash: provenance.sourceTextHash ?? null,
       },
       output: JSON.stringify(generation.draft),
@@ -119,7 +125,7 @@ export async function generateQuickSetupDraftAction(
     return {
       ok: true,
       message:
-        "Draf tersusun. Tinjau sebelum dipakai — belum diterapkan ke kelas.",
+        `Draf tersusun. Tinjau sebelum dipakai — belum diterapkan ke kelas. ${draftEngineExplanation(provenance.model, provenance)}`,
     };
   } catch (error) {
     return fail(error);

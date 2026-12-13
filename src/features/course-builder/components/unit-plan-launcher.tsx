@@ -11,6 +11,8 @@ import { generateUnitPlanAction } from "@/actions/courses/unit-plan";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MANDIRI_LABEL } from "@/lib/agents/engine";
+import { MANDIRI_INSTRUCTION_NOTICE } from "@/lib/agents/engine-diagnostics";
 
 export function UnitPlanLauncher({
   classId,
@@ -37,7 +39,7 @@ export function UnitPlanLauncher({
       </h2>
       <p className="text-sm text-muted-foreground">
         Mandiri — tanpa API AI eksternal: enam fokus templat dengan kutipan sumber,
-        bukan model terlatih. Gemini opsional bila dikonfigurasi; gagal atau melewati batas waktu akan beralih ke mandiri.
+        bukan model terlatih atau analisis semantik. Draf wajib ditinjau sebelum diterapkan.
       </p>
       {modules.length === 0 ? (
         <p role="status" className="text-sm text-muted-foreground">
@@ -117,6 +119,29 @@ export function UnitPlanLauncher({
               </div>
             ))}
             <div className="flex min-w-0 flex-col gap-2 md:col-span-2">
+              <Label htmlFor="unit-plan-engine">Mesin penyusun</Label>
+              <select
+                id="unit-plan-engine"
+                name="preferredEngine"
+                defaultValue="mandiri"
+                className="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-sm"
+                aria-invalid={Boolean(state.fieldErrors?.preferredEngine)}
+                aria-describedby={`unit-plan-engine-help${state.fieldErrors?.preferredEngine ? " unit-plan-engine-error" : ""}`}
+              >
+                <option value="mandiri">{MANDIRI_LABEL}</option>
+                <option value="auto">Otomatis — Gemini + fallback Mandiri</option>
+              </select>
+              <p id="unit-plan-engine-help" className="text-xs text-muted-foreground">
+                Mandiri tidak memanggil Gemini. Otomatis mencoba Gemini bila dikonfigurasi,
+                lalu beralih ke Mandiri jika gagal atau keluarannya ditolak.
+              </p>
+              {state.fieldErrors?.preferredEngine ? (
+                <p id="unit-plan-engine-error" role="alert" className="text-sm text-destructive">
+                  {state.fieldErrors.preferredEngine[0]}
+                </p>
+              ) : null}
+            </div>
+            <div className="flex min-w-0 flex-col gap-2 md:col-span-2">
               <Label htmlFor="unit-plan-instruction">
                 Fokus tambahan (opsional)
               </Label>
@@ -126,7 +151,11 @@ export function UnitPlanLauncher({
                 maxLength={1000}
                 placeholder="Contoh: partisipasi warga dan kebijakan publik"
                 className="h-11"
+                aria-describedby="unit-plan-instruction-help"
               />
+              <p id="unit-plan-instruction-help" className="text-xs text-muted-foreground">
+                {MANDIRI_INSTRUCTION_NOTICE}
+              </p>
               {state.fieldErrors?.instruction ? (
                 <p role="alert" className="text-sm text-destructive">
                   {state.fieldErrors.instruction[0]}

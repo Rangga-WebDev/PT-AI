@@ -282,7 +282,7 @@ function readGeneration(formData: FormData) {
     adjustDuration: formData.get("adjustDuration") === "on",
     points: formData.get("points") || 1,
     essayPoints: formData.get("essayPoints") || 10,
-    engine: formData.get("engine") === "mandiri" ? "mandiri" : "auto",
+    engine: formData.get("engine") ?? "mandiri",
   });
 }
 

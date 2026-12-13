@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import { STAGE_ORDER } from "@/lib/constants/stages";
+import { engineDiagnosticsSchema } from "@/lib/agents/engine-diagnostics";
 
 export const AI_UNIT_COUNT = 6;
 export const UNIT_PLAN_KIND = "six_unit_plan";
@@ -61,6 +62,7 @@ export const unitPlanMetadataSchema = z.object({
   resourceTitle: z.string(),
   sourceTextHash: z.string().regex(/^[a-f0-9]{64}$/),
   truncated: z.boolean(),
+  ...engineDiagnosticsSchema.shape,
 });
 
 export interface UnitPlanDraftView {

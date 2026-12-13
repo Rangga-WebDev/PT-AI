@@ -132,6 +132,46 @@ afterEach(() => {
 });
 
 describe("penyusunan draf", () => {
+  it.each([undefined, "mandiri", "auto"])("meneruskan pilihan %s; field hilang berarti mandiri", async (preferredEngine) => {
+    await generateQuickSetupDraftAction({}, form(preferredEngine === undefined ? {} : { preferredEngine }));
+    expect(generateQuickSetupDraft).toHaveBeenCalledWith(expect.objectContaining({ preferredEngine: preferredEngine ?? "mandiri" }));
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ instruction: expect.objectContaining({ preferredEngine: preferredEngine ?? "mandiri" }) }));
+  });
+
+  it.each(["", "gemini", "fake", "secret"])("menolak pilihan mesin tidak sah: %s", async (preferredEngine) => {
+    const state = await generateQuickSetupDraftAction({}, form({ preferredEngine }));
+    expect(state.fieldErrors?.preferredEngine).toBeDefined();
+    expect(requireLecturerOfClass).not.toHaveBeenCalled();
+    expect(consumeRateLimit).not.toHaveBeenCalled();
+    expect(generateQuickSetupDraft).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("rate limit tetap berlaku untuk mandiri default", async () => {
+    consumeRateLimit.mockResolvedValue(false);
+    expect((await generateQuickSetupDraftAction({}, form())).error).toContain("Terlalu banyak");
+    expect(generateQuickSetupDraft).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("menyimpan kategori penolakan eksternal dan menampilkannya pada hasil aksi", async () => {
+    generateQuickSetupDraft.mockResolvedValue({ ok: true, draft: DRAFT, provenance: {
+      ...PROVENANCE, model: "mandiri-extractive-template-v1", preferredEngine: "auto",
+      fallbackReason: "external_rejected", externalFailureCategory: "invalid_output",
+    } });
+    const state = await generateQuickSetupDraftAction({}, form({ preferredEngine: "auto" }));
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ instruction: expect.objectContaining({
+      preferredEngine: "auto", fallbackReason: "external_rejected", externalFailureCategory: "invalid_output",
+    }) }));
+    expect(state.message).toContain("JSON atau struktur draf tidak valid");
+    expect(state.message).toContain("Draf disusun dengan Mandiri");
+  });
+
+  it("tidak mengarang kategori kegagalan untuk hasil tanpa kegagalan eksternal", async () => {
+    await generateQuickSetupDraftAction({}, form());
+    expect(insert.mock.calls[0]![0].instruction).not.toHaveProperty("externalFailureCategory");
+  });
+
   it("menolak dosen di luar kelas sebelum AI dipanggil", async () => {
     requireLecturerOfClass.mockRejectedValue(new AuthorizationError());
 

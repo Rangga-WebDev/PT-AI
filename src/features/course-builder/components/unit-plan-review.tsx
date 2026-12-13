@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { UnitPlan, UnitPlanDraftView } from "@/lib/ai/unit-plan";
 import { STAGE_LABEL } from "@/lib/constants/stages";
 import { engineLabel } from "@/lib/agents/engine";
+import { draftEngineExplanation } from "@/lib/agents/engine-diagnostics";
 
 export function UnitPlanReview({
   classId,
@@ -129,6 +130,9 @@ export function UnitPlanReview({
           </dd>
         </div>
       </dl>
+      <p aria-label="Penjelasan mesin penyusun" className="text-sm text-muted-foreground">
+        {draftEngineExplanation(draft.model, draft.meta)}
+      </p>
       {draft.meta.truncated ? (
         <p role="status" className="text-sm text-evidence">
           Dokumen terlalu panjang; hanya bagian awal yang diproses.

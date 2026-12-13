@@ -1,3 +1,4 @@
+
 /** @format */
 
 "use client";
@@ -64,6 +65,9 @@ function WorkbenchSession({ material }: { material: LocalMaterial | undefined })
   const source = limitLocalSource(input);
   const usable = source.text.trim().length > 0;
   const actionClass = "h-auto min-h-11 w-full whitespace-normal py-2 sm:w-fit";
+  const sourceHint = !usable ? <p className="text-sm text-muted-foreground">
+    Tombol belum aktif karena sumber kosong. <a href="#sumber-agen" className="font-medium underline underline-offset-4">Isi atau pilih Sumber kerja</a> terlebih dahulu; tidak memerlukan token AI.
+  </p> : null;
 
   function clearResults() {
     setPrepared(null);
@@ -126,13 +130,13 @@ function WorkbenchSession({ material }: { material: LocalMaterial | undefined })
       </header>
 
       <div className="space-y-4">
-        <fieldset className="space-y-2">
+        <fieldset id="sumber-agen" className="scroll-mt-24 space-y-2">
           <legend className="text-sm font-medium">Sumber kerja</legend>
           <div className="flex flex-col gap-2 sm:flex-row sm:gap-6">
             <label className="flex min-h-11 items-center gap-2 text-sm">
               <input type="radio" name={`${id}-mode`} checked={mode === "selected"} disabled={!material}
                 onChange={() => { setMode("selected"); clearResults(); }} />
-              Materi terpilih{material ? `: ${material.title}` : " (belum tersedia)"}
+              Materi terpilih{material ? `: ${material.title}` : " (belum dimuat; gunakan teks sendiri)"}
             </label>
             <label className="flex min-h-11 items-center gap-2 text-sm">
               <input type="radio" name={`${id}-mode`} checked={mode === "paste"}
@@ -166,6 +170,7 @@ function WorkbenchSession({ material }: { material: LocalMaterial | undefined })
       <section aria-labelledby={`${id}-module`} className="space-y-4 border-t border-border pt-6">
         <h3 id={`${id}-module`} className="font-heading text-h4 font-semibold">Draf modul dan ringkasan</h3>
         <p className="text-sm text-muted-foreground">Kutipan ekstraktif untuk bahan awal modul, bukan penulisan fakta atau tujuan pembelajaran baru.</p>
+        {sourceHint}
         <Button type="button" variant="outline" className={actionClass} disabled={!usable} onClick={() => run("module", prepareLocalModule)}>Siapkan draf modul</Button>
         {results.module && (
           <div role="region" className="space-y-4" aria-label="Hasil draf modul">
@@ -186,6 +191,7 @@ function WorkbenchSession({ material }: { material: LocalMaterial | undefined })
       <section aria-labelledby="latihan" className="space-y-4 border-t border-border pt-6">
         <h3 id="latihan" className="scroll-mt-24 font-heading text-h4 font-semibold">Draf latihan campuran</h3>
         <p className="text-sm text-muted-foreground">Target maksimal 5 pilihan ganda + 2 uraian. Kekurangan dilaporkan, tidak diisi dengan soal tanpa kutipan.</p>
+        {sourceHint}
         <Button type="button" variant="outline" className={actionClass} disabled={!usable} onClick={() => run("questions", prepareLocalQuestions)}>Buat draf soal campuran</Button>
         {results.questions && (
           <div role="region" className="space-y-4" aria-label="Hasil draf soal">
@@ -220,6 +226,7 @@ function WorkbenchSession({ material }: { material: LocalMaterial | undefined })
           Slide dan naskah lokal, bukan berkas MP4. Tidak diputar otomatis. Suara memakai fitur peramban dan dapat bergantung pada layanan suara daring;
           untuk penggunaan tanpa layanan luar, baca naskah atau gunakan Sebelumnya/Berikutnya tanpa menekan Putar.
         </p>
+        {sourceHint}
         <Button type="button" variant="outline" className={actionClass} disabled={!usable} onClick={() => run("video", prepareLocalVideo)}>Pratinjau video</Button>
         {results.video && (results.video.slides.length ? <div role="region" className="min-w-0 space-y-4" aria-label="Hasil pratinjau video">
           <VideoLesson slides={results.video.slides} minutes={results.video.minutes} />
@@ -235,6 +242,7 @@ function WorkbenchSession({ material }: { material: LocalMaterial | undefined })
       <section id="coach" aria-labelledby={`${id}-coach`} className="scroll-mt-24 space-y-4 border-t border-border pt-6">
         <h3 id={`${id}-coach`} className="font-heading text-h4 font-semibold">Panduan coach dosen</h3>
         <p className="text-sm text-muted-foreground">Pertanyaan berpikir kritis untuk memandu diskusi sumber, tanpa jawaban akhir atau nilai mahasiswa.</p>
+        {sourceHint}
         <Button type="button" variant="outline" className={actionClass} disabled={!usable} onClick={() => run("coach", prepareLocalCoach)}>Pratinjau coach dosen</Button>
         {results.coach && <div role="region" className="space-y-4" aria-label="Hasil panduan coach">
           <p className="text-sm text-muted-foreground">{results.coach.note}</p>

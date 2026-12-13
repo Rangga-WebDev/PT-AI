@@ -156,6 +156,10 @@ describe("LocalAgentWorkbench interactions (real local engines, no provider mock
     expect(screen.getByRole("heading", { name: "Pratinjau video materi" })).toHaveAttribute("id", "video");
     expect(screen.getByLabelText("Teks sumber")).toBeInTheDocument();
     for (const name of ACTIONS) expect(screen.getByRole("button", { name })).toBeDisabled();
+    expect(screen.getByRole("group", {name:"Sumber kerja"})).toHaveAttribute("id", "sumber-agen");
+    const hints = screen.getAllByRole("link", {name:"Isi atau pilih Sumber kerja"});
+    expect(hints).toHaveLength(4);
+    for (const hint of hints) expect(hint).toHaveAttribute("href", "#sumber-agen");
     expect(learn).not.toHaveBeenCalled();
   });
 

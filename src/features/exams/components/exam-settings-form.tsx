@@ -184,9 +184,9 @@ export function ExamSettingsForm({
                   </div>
                   <div className="col-span-2 flex flex-col gap-2 md:col-span-4">
                     <Label htmlFor="engine">Penyusun soal</Label>
-                    <select id="engine" name="engine" className={SELECT_CLASS} defaultValue="auto">
-                      <option value="auto">Gemini, beralih ke agen mandiri bila gagal</option>
+                    <select id="engine" name="engine" className={SELECT_CLASS} defaultValue="mandiri">
                       <option value="mandiri">Agen mandiri saja (tanpa layanan AI luar)</option>
+                      <option value="auto">Gemini, beralih ke agen mandiri bila gagal</option>
                     </select>
                   </div>
                   <div className="col-span-2 flex flex-col gap-2 md:col-span-4">

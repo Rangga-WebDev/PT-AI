@@ -5,7 +5,8 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { localQuickSetup, localSixUnitPlan, SOURCE_NEEDED } from "@/lib/agents/local-drafts";
 import { MANDIRI_MODEL, MANDIRI_VERSION, containsQuote } from "@/lib/agents/engine";
-import { executeAgent, type FallbackReason } from "./execution";
+import { MANDIRI_INSTRUCTION_NOTICE, type EngineDiagnostics, type PreferredEngine } from "@/lib/agents/engine-diagnostics";
+import { executeAgent } from "./execution";
 import {
   hasTraceableUnitExcerpts,
   trimUntraceableExcerpts,
@@ -67,10 +68,11 @@ export interface QuickSetupRequest {
   classId: string;
   resourceId: string;
   documentType: QuickSetupDocumentType;
+  preferredEngine?: PreferredEngine;
   instruction?: string | undefined;
 }
 
-export interface QuickSetupProvenance {
+export interface QuickSetupProvenance extends EngineDiagnostics {
   resourceId: string;
   resourceTitle: string;
   checksum: string | null;
@@ -80,7 +82,6 @@ export interface QuickSetupProvenance {
   model: string;
   promptVersion: number;
   truncated: boolean;
-  fallbackReason?: FallbackReason | null;
   sourceTextHash?: string;
 }
 
@@ -162,9 +163,9 @@ export async function generateQuickSetupDraft(
     if (!parsed) throw new Error("invalid_output");
     if ([...parsed.learningOutcomes, ...parsed.meetings].some((item) => item.sourceExcerpt && !containsQuote(source.extracted_text!.slice(0, MAX_DOCUMENT_CHARS), item.sourceExcerpt))) throw new Error("untraceable_output");
     return parsed;
-  }, () => localQuickSetup(source.extracted_text!.slice(0, MAX_DOCUMENT_CHARS), request.documentType));
+  }, () => localQuickSetup(source.extracted_text!.slice(0, MAX_DOCUMENT_CHARS), request.documentType), request.preferredEngine ?? "mandiri");
   if (generation.fallbackReason && request.instruction?.trim()) {
-    generation.value.warnings.push("Permintaan tambahan disimpan untuk ditinjau dosen; engine mandiri tidak menafsirkan instruksi bebas.");
+    generation.value.warnings.push(MANDIRI_INSTRUCTION_NOTICE);
   }
   if (truncated) generation.value.warnings = [...generation.value.warnings.slice(0, 19), "Dokumen dipotong; bagian akhir belum diproses."];
 
@@ -179,7 +180,9 @@ export async function generateQuickSetupDraft(
       documentType: request.documentType,
       instruction: request.instruction?.trim() || null,
       model: generation.model,
+      preferredEngine: request.preferredEngine ?? "mandiri",
       fallbackReason: generation.fallbackReason,
+      ...(generation.externalFailureCategory ? { externalFailureCategory: generation.externalFailureCategory } : {}),
       sourceTextHash: createHash("sha256").update(source.extracted_text).digest("hex"),
       promptVersion: generation.model === MANDIRI_MODEL ? MANDIRI_VERSION : QUICK_SETUP_PROMPT_VERSION,
       truncated,
@@ -191,19 +194,8 @@ export async function generateQuickSetupDraft(
 function safeParseGeneration(text: string): QuickSetupDraft | null {
   try {
     const result = quickSetupDraftSchema.safeParse(JSON.parse(text));
-    if (!result.success) {
-      console.error("[ai] quick-setup schema", {
-        at: new Date().toISOString(),
-        issues: result.error.issues.slice(0, 5),
-      });
-      return null;
-    }
-    return result.data;
+    return result.success ? result.data : null;
   } catch {
-    console.error("[ai] quick-setup json", {
-      at: new Date().toISOString(),
-      reason: "response_not_json",
-    });
     return null;
   }
 }
@@ -212,6 +204,7 @@ export async function generateSixUnitDraft(request: {
   classId: string;
   moduleId: string;
   resourceId: string;
+  preferredEngine?: PreferredEngine;
   instruction?: string | undefined;
 }): Promise<
   | {
@@ -280,15 +273,21 @@ export async function generateSixUnitDraft(request: {
         schema: unitPlanProviderSchema as never,
         signal,
       });
-      const plan = trimUntraceableExcerpts(unitPlanSchema.parse(JSON.parse(output.text)), prompt.sourceText);
+      let parsed: UnitPlan;
+      try {
+        parsed = unitPlanSchema.parse(JSON.parse(output.text));
+      } catch {
+        throw new Error("invalid_output");
+      }
+      const plan = trimUntraceableExcerpts(parsed, prompt.sourceText);
       if (!hasTraceableUnitExcerpts(plan, prompt.sourceText)) throw new Error("untraceable_output");
       return plan;
-    }, () => localSixUnitPlan(prompt.sourceText, module.title));
+    }, () => localSixUnitPlan(prompt.sourceText, module.title), request.preferredEngine ?? "mandiri");
   } catch {
     return { ok: false, reason: "insufficient_source" };
   }
   const draft = generation.value;
-  if (generation.fallbackReason && request.instruction?.trim()) draft.warnings.push("Permintaan tambahan disimpan untuk ditinjau dosen; engine mandiri tidak menafsirkan instruksi bebas.");
+  if (generation.fallbackReason && request.instruction?.trim()) draft.warnings.push(MANDIRI_INSTRUCTION_NOTICE);
   if (prompt.truncated) draft.warnings = [...draft.warnings.slice(0, 9), "Materi dipotong; bagian akhir belum diproses."];
   if (!hasTraceableUnitExcerpts(draft, prompt.sourceText))
     return { ok: false, reason: "untraceable_output" };
@@ -306,7 +305,9 @@ export async function generateSixUnitDraft(request: {
       documentType: "reading",
       instruction: request.instruction?.trim() || null,
       model: generation.model,
+      preferredEngine: request.preferredEngine ?? "mandiri",
       fallbackReason: generation.fallbackReason,
+      ...(generation.externalFailureCategory ? { externalFailureCategory: generation.externalFailureCategory } : {}),
       promptVersion: generation.model === MANDIRI_MODEL ? MANDIRI_VERSION : UNIT_PLAN_PROMPT_VERSION,
       truncated: prompt.truncated,
       sourceTextHash: createHash("sha256")

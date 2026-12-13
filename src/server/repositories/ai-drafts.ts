@@ -2,6 +2,7 @@
 
 import "server-only";
 
+import { readEngineDiagnostics, type EngineDiagnostics } from "@/lib/agents/engine-diagnostics";
 import {
   unitPlanMetadataSchema,
   unitPlanSchema,
@@ -17,7 +18,7 @@ import {
 } from "@/lib/ai/quick-setup-schema";
 import { createClient } from "@/lib/supabase/server";
 
-export interface DraftProvenanceView {
+export interface DraftProvenanceView extends EngineDiagnostics {
   resourceId: string | null;
   resourceTitle: string | null;
   checksum: string | null;
@@ -94,6 +95,7 @@ function toDraftView(row: DraftRow): QuickSetupDraftView | null {
       instruction:
         typeof meta["instruction"] === "string" ? meta["instruction"] : null,
       truncated: meta["truncated"] === true,
+      ...readEngineDiagnostics(meta),
     },
     draft: parsedOutput.data,
   };

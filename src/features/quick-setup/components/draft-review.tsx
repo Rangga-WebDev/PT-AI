@@ -5,6 +5,7 @@
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { engineLabel } from "@/lib/agents/engine";
+import { draftEngineExplanation } from "@/lib/agents/engine-diagnostics";
 
 import { updateQuickSetupDraftAction } from "@/actions/courses/quick-setup";
 import {
@@ -183,6 +184,10 @@ export function DraftReview({
             </dd>
           </div>
         </dl>
+
+        <p aria-label="Penjelasan mesin penyusun" className="text-sm text-muted-foreground">
+          {draftEngineExplanation(view.model, view.provenance)}
+        </p>
 
         {view.provenance.truncated ? (
           <p className="text-xs text-evidence">

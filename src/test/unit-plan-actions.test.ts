@@ -136,6 +136,46 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("aksi enam unit", () => {
+  it.each([undefined, "mandiri", "auto"])("meneruskan pilihan %s; field hilang berarti mandiri", async (preferredEngine) => {
+    const data = form();
+    if (preferredEngine !== undefined) data.set("preferredEngine", preferredEngine);
+    await generateUnitPlanAction({}, data);
+    expect(mocks.generate).toHaveBeenCalledWith(expect.objectContaining({ preferredEngine: preferredEngine ?? "mandiri" }));
+    expect(mocks.insert).toHaveBeenCalledWith("ai_material_drafts", expect.objectContaining({ instruction: expect.objectContaining({ preferredEngine: preferredEngine ?? "mandiri" }) }));
+  });
+
+  it.each(["", "gemini", "fake", "secret"])("menolak pilihan mesin tidak sah: %s", async (preferredEngine) => {
+    const data = form();
+    data.set("preferredEngine", preferredEngine);
+    expect((await generateUnitPlanAction({}, data)).fieldErrors?.preferredEngine).toBeDefined();
+    expect(mocks.require).not.toHaveBeenCalled();
+    expect(mocks.limit).not.toHaveBeenCalled();
+    expect(mocks.generate).not.toHaveBeenCalled();
+    expect(mocks.insert).not.toHaveBeenCalled();
+  });
+
+  it("menyimpan kategori aman dan menjelaskan fallback pada hasil aksi", async () => {
+    mocks.generate.mockResolvedValue({ ok: true, draft: plan, provenance: {
+      ...provenance, model: "mandiri-extractive-template-v1", preferredEngine: "auto",
+      fallbackReason: "external_rejected", externalFailureCategory: "invalid_request",
+    } });
+    const data = form();
+    data.set("preferredEngine", "auto");
+    const result = await generateUnitPlanAction({}, data);
+    expect(mocks.insert).toHaveBeenCalledWith("ai_material_drafts", expect.objectContaining({ instruction: expect.objectContaining({
+      preferredEngine: "auto", fallbackReason: "external_rejected", externalFailureCategory: "invalid_request",
+    }) }));
+    expect(result.message).toContain("HTTP 400");
+    expect(result.message).toContain("Draf disusun dengan Mandiri");
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("kategori kegagalan dihilangkan jika tidak ada penolakan eksternal", async () => {
+    await generateUnitPlanAction({}, form());
+    expect(mocks.insert.mock.calls[0]![1].instruction).not.toHaveProperty("externalFailureCategory");
+  });
+
   it("hanya menyimpan draf saat generate dan mengarahkan ke tinjauan", async () => {
     const result = await generateUnitPlanAction({}, form());
     expect(result.redirectTo).toBe(

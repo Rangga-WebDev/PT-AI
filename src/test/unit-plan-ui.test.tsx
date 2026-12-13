@@ -25,6 +25,7 @@ import { UnitPlanLauncher } from "@/features/course-builder/components/unit-plan
 import { UnitPlanReview } from "@/features/course-builder/components/unit-plan-review";
 import { unitPlanSchema, type UnitPlanDraftView } from "@/lib/ai/unit-plan";
 import { fakeProvider } from "@/server/ai/fake-provider";
+import { MANDIRI_MODEL } from "@/lib/agents/engine";
 
 const classId = "11111111-1111-4111-8111-111111111111";
 const moduleId = "22222222-2222-4222-8222-222222222222";
@@ -113,6 +114,37 @@ describe("pembuatan enam unit untuk dosen", () => {
     const data = mocks.generate.mock.calls[0]![1] as FormData;
     expect(data.get("moduleId")).toBe(moduleId);
     expect(data.get("resourceId")).toBe(resourceId);
+    expect(data.get("preferredEngine")).toBe("mandiri");
+  });
+  it("otomatis harus dipilih secara eksplisit; reset formulir kembali ke mandiri", async () => {
+    mocks.generate.mockResolvedValue({ error: "Gagal menyimpan draf." });
+    render(<UnitPlanLauncher classId={classId} modules={[{ id: moduleId, label: "Pertemuan 1" }]} documents={[{ id: resourceId, title: "RPS" }]} />);
+    expect(screen.getByLabelText("Mesin penyusun")).toHaveValue("mandiri");
+    expect(screen.getByText(/Instruksi bebas tidak ditafsirkan/)).toBeVisible();
+    await userEvent.selectOptions(screen.getByLabelText("Mesin penyusun"), "auto");
+    await userEvent.click(screen.getByRole("button", { name: "Buat draf 6 unit" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Gagal menyimpan");
+    const data = mocks.generate.mock.calls[0]![1] as FormData;
+    expect(data.get("preferredEngine")).toBe("auto");
+    expect(screen.getByLabelText("Mesin penyusun")).toHaveValue("mandiri");
+    await userEvent.click(screen.getByRole("button", { name: "Buat draf 6 unit" }));
+    await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(2));
+    expect((mocks.generate.mock.calls[1]![1] as FormData).get("preferredEngine")).toBe("mandiri");
+  });
+  it("menampilkan kategori penolakan pada tinjauan tanpa mengaktifkan penerapan", () => {
+    render(<UnitPlanReview classId={classId} draft={{ ...draft, model: MANDIRI_MODEL, meta: {
+      ...draft.meta, preferredEngine: "auto", fallbackReason: "external_rejected", externalFailureCategory: "untraceable_output",
+    } }} />);
+    expect(screen.getByLabelText("Penjelasan mesin penyusun")).toHaveTextContent("kutipan tidak dapat dilacak");
+    expect(screen.getByLabelText("Penjelasan mesin penyusun")).toHaveTextContent("Draf disusun dengan Mandiri");
+    expect(screen.getByRole("button", { name: "Setujui dan buat 6 unit" })).toBeDisabled();
+    expect(mocks.apply).not.toHaveBeenCalled();
+  });
+  it("draf lama tidak diberi dugaan kegagalan provider", () => {
+    render(<UnitPlanReview classId={classId} draft={{ ...draft, model: MANDIRI_MODEL, status: "approved", meta: { ...draft.meta, fallbackReason: "external_rejected" } }} />);
+    expect(screen.getByLabelText("Penjelasan mesin penyusun")).toHaveTextContent("penyebab rinci tidak tercatat");
+    expect(mocks.apply).not.toHaveBeenCalled();
+    expect(mocks.save).not.toHaveBeenCalled();
   });
   it("tidak menerapkan otomatis sebelum dosen meninjau", async () => {
     render(<UnitPlanReview classId={classId} draft={draft} />);

@@ -59,7 +59,7 @@ export async function generateExamQuestions(request: {
   multipleChoice: number;
   essay: number;
   instruction?: string | undefined;
-  /** "mandiri": hanya agen mandiri; "auto": Gemini, beralih ke agen mandiri bila gagal. */
+  /** Default mandiri. "auto" explicitly opts into Gemini with a local fallback. */
   engine?: "auto" | "mandiri" | undefined;
   examId?: string | undefined;
 }): Promise<
@@ -130,7 +130,7 @@ export async function generateExamQuestions(request: {
     };
   };
 
-  if (request.engine === "mandiri") return runSelf();
+  if (request.engine !== "auto") return runSelf();
   if (!isProviderConfigured()) return runSelf("Gemini belum dikonfigurasi; memakai agen mandiri.");
 
   const text = source.extracted_text.slice(0, MAX_SOURCE_CHARS);

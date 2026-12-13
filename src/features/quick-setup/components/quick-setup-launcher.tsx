@@ -3,6 +3,8 @@
 "use client";
 
 import { generateQuickSetupDraftAction } from "@/actions/courses/quick-setup";
+import { MANDIRI_LABEL } from "@/lib/agents/engine";
+import { MANDIRI_INSTRUCTION_NOTICE } from "@/lib/agents/engine-diagnostics";
 import {
   ActionForm,
   FieldError,
@@ -89,6 +91,28 @@ export function QuickSetupLauncher({
           </div>
 
           <div className="flex flex-col gap-2">
+            <Label htmlFor="quick-setup-engine">Mesin penyusun</Label>
+            <select
+              id="quick-setup-engine"
+              name="preferredEngine"
+              className={selectClass}
+              defaultValue="mandiri"
+              aria-invalid={Boolean(state.fieldErrors?.["preferredEngine"])}
+              aria-describedby="quick-setup-engine-help quick-setup-engine-error"
+            >
+              <option value="mandiri">{MANDIRI_LABEL}</option>
+              <option value="auto">Otomatis — Gemini + fallback Mandiri</option>
+            </select>
+            <p id="quick-setup-engine-help" className="text-xs text-subtle">
+              Mandiri tidak memanggil Gemini. Otomatis mencoba Gemini bila dikonfigurasi,
+              lalu beralih ke Mandiri jika gagal atau keluarannya ditolak.
+            </p>
+            <div id="quick-setup-engine-error">
+              <FieldError messages={state.fieldErrors?.["preferredEngine"]} />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
             <Label htmlFor="quick-setup-instruction">
               Permintaan tambahan (opsional)
             </Label>
@@ -101,9 +125,9 @@ export function QuickSetupLauncher({
           </div>
 
           <p className="max-w-prose text-xs text-subtle">
-            Mandiri — tanpa API AI eksternal: ekstraksi baris CPMK dan pertemuan,
-            bukan analisis semantik. Gemini hanya dipanggil bila dikonfigurasi;
-            jika gagal, draf disusun mandiri. Hasil wajib Anda tinjau sebelum diterapkan.
+            Mandiri memakai aturan ekstraksi baris CPMK dan pertemuan, bukan model
+            terlatih atau analisis semantik. {MANDIRI_INSTRUCTION_NOTICE} Hasil wajib
+            Anda tinjau sebelum diterapkan.
           </p>
         </div>
       )}

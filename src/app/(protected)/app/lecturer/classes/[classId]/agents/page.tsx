@@ -16,12 +16,18 @@ export default async function ClassAgentsPage({params,searchParams}: PageProps<"
   const {classId} = await params;
   await requireLecturerOfClass(classId);
   const query = await searchParams;
-  const selected = typeof query.material === "string" ? query.material : undefined;
-  if (selected && !z.string().uuid().safeParse(selected).success) notFound();
-  const [classItem, materials, material] = await Promise.all([
-    getClassDetail(classId), listClassMaterials(classId), selected ? getReadableMaterial(selected) : null,
+  const requested = typeof query.material === "string" ? query.material : undefined;
+  if (requested && !z.string().uuid().safeParse(requested).success) notFound();
+  const [classItem, materials] = await Promise.all([
+    getClassDetail(classId), listClassMaterials(classId),
   ]);
-  if (!classItem || (selected && (!material || material.classId !== classId))) notFound();
+  if (!classItem) notFound();
+  // Hash shortcuts previously opened an empty workbench even when readable
+  // material existed. Load a clearly labelled initial source, not an AI result.
+  const selected = requested || materials.find((item) => item.extractionStatus === "succeeded")?.id;
+  const material = selected ? await getReadableMaterial(selected) : null;
+  if ((requested && !material) || (material && material.classId !== classId)) notFound();
+  const hasText = Boolean(material?.text?.trim());
   return <ClassShell classItem={classItem} items={lecturerClassNav(classId)} overviewHref={`/app/lecturer/classes/${classId}`}>
     <div className="min-w-0 space-y-8">
       <header className="space-y-2"><h2 className="font-heading text-h3 font-semibold">Agen untuk {classItem.name}</h2>
@@ -38,8 +44,9 @@ export default async function ClassAgentsPage({params,searchParams}: PageProps<"
         <button type="submit" className="min-h-11 rounded-lg border border-input px-4 text-sm font-medium" disabled={!materials.some(m=>m.extractionStatus==="succeeded")}>Muat materi</button>
         <Link href={`/app/lecturer/classes/${classId}/materials`} className="py-2 text-sm underline">Unggah / baca ulang materi</Link>
       </form>
-      {selected && !material?.text && <p role="status" className="text-sm">Materi belum memiliki teks yang terbaca. Baca ulang dokumen di Materi atau tempel teks sendiri.</p>}
-      <LocalAgentWorkbench classId={classId} {...(material?.text ? {material:{id:material.id,title:material.title,text:material.text}} : {})} />
+      {!requested && hasText && <p role="status" className="text-sm">Materi awal dimuat otomatis: <strong>{material?.title}</strong>. Ganti pilihan di atas bila ingin sumber lain. Pemrosesan baru berjalan setelah tombol agen ditekan.</p>}
+      {!hasText && <p role="status" className="text-sm">Belum ada teks sumber yang dimuat. <a href="#sumber-agen" className="underline underline-offset-4">Tempel teks sendiri pada Sumber kerja</a>, atau unggah / baca ulang materi. Tombol agen aktif setelah sumber terisi.</p>}
+      <LocalAgentWorkbench classId={classId} {...(material?.text?.trim() ? {material:{id:material.id,title:material.title,text:material.text}} : {})} />
       <RunGradingPanel key={classId} classId={classId}/>
     </div>
   </ClassShell>;
