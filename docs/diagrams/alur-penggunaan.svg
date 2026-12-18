@@ -1,0 +1,292 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1860 980" width="1860" height="980" role="img" aria-labelledby="title desc">
+  <title id="title">Alur Penggunaan PINTARA</title>
+  <desc id="desc">Alur dari persiapan akun, pendaftaran kelas, proses belajar, penilaian dosen, tindakan sistem, sampai hasil belajar.</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif; }
+      .lane { fill: #eef1f6; }
+      .head { font-size: 14px; font-weight: 700; fill: #1f2a3a; letter-spacing: .6px; text-anchor: middle; }
+      .foot { font-size: 13px; font-weight: 700; fill: #46546a; letter-spacing: .6px; text-anchor: middle; }
+      .node { fill: #4a6595; }
+      .dia { fill: #2f4058; }
+      .t { font-size: 11.5px; font-weight: 700; fill: #fff; letter-spacing: .3px; text-anchor: middle; }
+      .td { font-size: 11px; font-weight: 700; fill: #fff; letter-spacing: .3px; text-anchor: middle; }
+      .tg { font-size: 11.5px; font-weight: 700; fill: #16452f; letter-spacing: .3px; text-anchor: middle; }
+      .yes { fill: #80d9a8; }
+      .no { fill: #f26b5b; }
+      .py { font-size: 10.5px; font-weight: 700; fill: #16452f; letter-spacing: .4px; text-anchor: middle; }
+      .pn { font-size: 10.5px; font-weight: 700; fill: #fff; letter-spacing: .4px; text-anchor: middle; }
+      .ln { fill: none; stroke: #2f4058; stroke-width: 1.6; stroke-linejoin: round; }
+      .cap { font-size: 11.5px; font-weight: 600; fill: #2f4058; text-anchor: middle; }
+      .sub { font-size: 10.5px; font-weight: 700; fill: #2f4058; letter-spacing: .8px; text-anchor: middle; }
+      .note { font-size: 11px; fill: #5b6878; }
+      .title { font-size: 22px; font-weight: 700; fill: #1f2a3a; }
+      .lead { font-size: 13px; fill: #5b6878; }
+    </style>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2f4058"/>
+    </marker>
+    <symbol id="i-gear" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="3.4" stroke-dasharray="3 2.6"/>
+      <circle cx="12" cy="12" r="5" fill="#fff"/>
+      <circle cx="12" cy="12" r="2.2" fill="#4a6595"/>
+    </symbol>
+    <symbol id="i-user" viewBox="0 0 24 24">
+      <circle cx="12" cy="7.5" r="4.5" fill="#fff"/>
+      <path d="M3.5 22c0-5 3.8-8 8.5-8s8.5 3 8.5 8z" fill="#fff"/>
+    </symbol>
+    <symbol id="i-unlock" viewBox="0 0 24 24">
+      <rect x="4.5" y="11" width="15" height="11" rx="2" fill="#fff"/>
+      <path d="M8 11V7.5a4 4 0 0 1 7.6-1.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-db" viewBox="0 0 24 24">
+      <path d="M4.5 5.5v13c0 1.9 3.4 3.5 7.5 3.5s7.5-1.6 7.5-3.5v-13z" fill="#fff"/>
+      <ellipse cx="12" cy="5.5" rx="7.5" ry="3.3" fill="#fff" stroke="#4a6595" stroke-width="1.4"/>
+      <path d="M4.5 12c0 1.9 3.4 3.5 7.5 3.5s7.5-1.6 7.5-3.5" fill="none" stroke="#4a6595" stroke-width="1.4"/>
+    </symbol>
+    <symbol id="i-route" viewBox="0 0 24 24">
+      <path d="M5 3v9a5 5 0 0 0 5 5h9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M15 12.5l4.5 4.5-4.5 4.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24">
+      <path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M18.5 2.5v4.5H14M5.5 21.5V17H10" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+
+  <rect width="1860" height="980" fill="#fff"/>
+
+  <text class="title" x="40" y="44">Alur Penggunaan PINTARA</text>
+  <text class="lead" x="40" y="68">Dari persiapan akun sampai hasil belajar — administrator, dosen, dan mahasiswa</text>
+
+  <!-- Lajur -->
+  <rect class="lane" x="150" y="120" width="210" height="780" rx="10"/>
+  <rect class="lane" x="390" y="120" width="420" height="780" rx="10"/>
+  <rect class="lane" x="840" y="120" width="400" height="780" rx="10"/>
+  <rect class="lane" x="1265" y="120" width="210" height="780" rx="10"/>
+  <rect class="lane" x="1500" y="120" width="190" height="780" rx="10"/>
+
+  <text class="head" x="255" y="106">PERSIAPAN</text>
+  <text class="head" x="600" y="106">PENDAFTARAN KELAS</text>
+  <text class="head" x="1040" y="106">PROSES BELAJAR</text>
+  <text class="head" x="1370" y="106">PENILAIAN</text>
+  <text class="head" x="1595" y="106">TINDAKAN</text>
+  <text class="head" x="1775" y="106">HASIL</text>
+
+  <text class="foot" x="255" y="930">ADMIN · DOSEN · MAHASISWA</text>
+  <text class="foot" x="600" y="930">DOSEN ↔ MAHASISWA</text>
+  <text class="foot" x="1040" y="930">MAHASISWA</text>
+  <text class="foot" x="1370" y="930">DOSEN</text>
+  <text class="foot" x="1595" y="930">SISTEM</text>
+  <text class="foot" x="1775" y="930">AKHIR</text>
+
+  <!-- Garis -->
+  <path class="ln" d="M115 510 H138"/>
+  <path class="ln" d="M138 510 V262 H165" marker-end="url(#a)"/>
+  <path class="ln" d="M138 510 H165" marker-end="url(#a)"/>
+  <path class="ln" d="M138 510 V758 H165" marker-end="url(#a)"/>
+  <path class="ln" d="M255 294 V478" marker-end="url(#a)"/>
+  <path class="ln" d="M345 262 H422" marker-end="url(#a)"/>
+  <path class="ln" d="M345 510 H372 V262"/>
+  <path class="ln" d="M345 758 H384 V575 H422" marker-end="url(#a)"/>
+
+  <path class="ln" d="M538 262 H640" marker-end="url(#a)"/>
+  <path class="ln" d="M480 306 V372 H640" marker-end="url(#a)"/>
+  <path class="ln" d="M715 348 V290" marker-end="url(#a)"/>
+  <path class="ln" d="M790 262 H800 V440 H480 V531" marker-end="url(#a)"/>
+  <path class="ln" d="M538 575 H640" marker-end="url(#a)"/>
+  <path class="ln" d="M480 619 V647 H640" marker-end="url(#a)"/>
+  <path class="ln" d="M790 575 H800 V705 H480 V736" marker-end="url(#a)"/>
+  <path class="ln" d="M538 780 H640" marker-end="url(#a)"/>
+  <path class="ln" d="M480 824 V851 H640" marker-end="url(#a)"/>
+  <path class="ln" d="M790 780 H825 V510 H862" marker-end="url(#a)"/>
+
+  <path class="ln" d="M920 466 V181 H1010" marker-end="url(#a)"/>
+  <path class="ln" d="M920 554 V651 H1010" marker-end="url(#a)"/>
+  <path class="ln" d="M1110 207 V227" marker-end="url(#a)"/>
+  <path class="ln" d="M1110 279 V299" marker-end="url(#a)"/>
+  <path class="ln" d="M1110 351 V371" marker-end="url(#a)"/>
+  <path class="ln" d="M1110 677 V697" marker-end="url(#a)"/>
+  <path class="ln" d="M1110 749 V769" marker-end="url(#a)"/>
+
+  <path class="ln" d="M1210 397 H1245 V510 H1268" marker-end="url(#a)"/>
+  <path class="ln" d="M1210 795 H1245 V510"/>
+  <path class="ln" d="M1320 464 V300 H1361" marker-end="url(#a)"/>
+  <path class="ln" d="M1320 556 V700 H1361" marker-end="url(#a)"/>
+
+  <path class="ln" d="M1469 300 H1488 V228 H1515" marker-end="url(#a)"/>
+  <path class="ln" d="M1488 300 V348 H1515" marker-end="url(#a)"/>
+  <path class="ln" d="M1469 700 H1488 V648 H1515" marker-end="url(#a)"/>
+  <path class="ln" d="M1488 700 V768 H1515" marker-end="url(#a)"/>
+
+  <path class="ln" d="M1675 228 H1695 V288 H1712" marker-end="url(#a)"/>
+  <path class="ln" d="M1675 348 H1695 V288"/>
+  <path class="ln" d="M1675 648 H1695 V708 H1712" marker-end="url(#a)"/>
+  <path class="ln" d="M1675 768 H1695 V708"/>
+
+  <!-- Mulai -->
+  <polygon points="115,510 95,475 55,475 35,510 55,545 95,545" class="no"/>
+  <text class="pn" x="75" y="514" style="font-size:13px">MULAI</text>
+
+  <!-- Persiapan -->
+  <rect class="node" x="165" y="230" width="180" height="64" rx="8"/>
+  <use href="#i-gear" x="246" y="239" width="18" height="18"/>
+  <text class="t" x="255" y="271">ADMIN: AKUN,</text>
+  <text class="t" x="255" y="285">STRUKTUR &amp; KELAS</text>
+
+  <text class="note" x="263" y="382">akun &amp;</text>
+  <text class="note" x="263" y="396">mata kuliah</text>
+
+  <rect class="node" x="165" y="478" width="180" height="64" rx="8"/>
+  <use href="#i-user" x="246" y="487" width="18" height="18"/>
+  <text class="t" x="255" y="519">DOSEN: BUAT</text>
+  <text class="t" x="255" y="533">KELAS (DRAF)</text>
+
+  <rect class="node" x="165" y="726" width="180" height="64" rx="8"/>
+  <use href="#i-user" x="246" y="735" width="18" height="18"/>
+  <text class="t" x="255" y="767">MAHASISWA:</text>
+  <text class="t" x="255" y="781">DAFTAR AKUN</text>
+
+  <!-- Pendaftaran kelas -->
+  <polygon class="dia" points="480,218 538,262 480,306 422,262"/>
+  <text class="td" x="480" y="258">KELAS</text>
+  <text class="td" x="480" y="272">TERBIT?</text>
+  <rect class="yes" x="556" y="249" width="56" height="26" rx="13"/>
+  <text class="py" x="584" y="266">YA</text>
+  <rect class="node" x="640" y="234" width="150" height="56" rx="8"/>
+  <text class="t" x="715" y="258">BAGIKAN</text>
+  <text class="t" x="715" y="272">KODE GABUNG</text>
+  <rect class="no" x="452" y="328" width="56" height="26" rx="13"/>
+  <text class="pn" x="480" y="345">TIDAK</text>
+  <rect class="node" x="640" y="348" width="150" height="48" rx="8"/>
+  <text class="t" x="715" y="376">TERBITKAN KELAS</text>
+  <text class="note" x="650" y="458">kode diajukan mahasiswa</text>
+
+  <polygon class="dia" points="480,531 538,575 480,619 422,575"/>
+  <text class="td" x="480" y="571">KODE</text>
+  <text class="td" x="480" y="585">VALID?</text>
+  <rect class="yes" x="556" y="562" width="56" height="26" rx="13"/>
+  <text class="py" x="584" y="579">YA</text>
+  <rect class="node" x="640" y="547" width="150" height="56" rx="8"/>
+  <text class="t" x="715" y="571">PENGAJUAN</text>
+  <text class="t" x="715" y="585">MASUK KE DOSEN</text>
+  <rect class="no" x="452" y="634" width="56" height="26" rx="13"/>
+  <text class="pn" x="480" y="651">TIDAK</text>
+  <rect class="no" x="640" y="634" width="150" height="26" rx="13"/>
+  <text class="pn" x="715" y="651">KODE DITOLAK</text>
+
+  <polygon class="dia" points="480,736 538,780 480,824 422,780"/>
+  <text class="td" x="480" y="776">DOSEN: NIM</text>
+  <text class="td" x="480" y="790">COCOK?</text>
+  <rect class="yes" x="556" y="767" width="56" height="26" rx="13"/>
+  <text class="py" x="584" y="784">YA</text>
+  <rect class="yes" x="640" y="767" width="150" height="26" rx="13"/>
+  <text class="py" x="715" y="784">DISETUJUI</text>
+  <rect class="no" x="452" y="838" width="56" height="26" rx="13"/>
+  <text class="pn" x="480" y="855">TIDAK</text>
+  <rect class="no" x="640" y="838" width="150" height="26" rx="13"/>
+  <text class="pn" x="715" y="855">DITOLAK + ALASAN</text>
+
+  <!-- Proses belajar -->
+  <polygon class="dia" points="920,466 978,510 920,554 862,510"/>
+  <text class="td" x="920" y="506">JENIS</text>
+  <text class="td" x="920" y="520">AKTIVITAS?</text>
+  <rect class="yes" x="882" y="307" width="76" height="26" rx="13"/>
+  <text class="py" x="920" y="324">PINTARA</text>
+  <rect class="yes" x="887" y="585" width="66" height="26" rx="13"/>
+  <text class="py" x="920" y="602">TUGAS</text>
+
+  <text class="sub" x="1110" y="142">SIKLUS PINTARA · 6 TAHAP</text>
+  <rect class="node" x="1010" y="155" width="200" height="52" rx="8"/>
+  <text class="t" x="1110" y="177">BACA KASUS ·</text>
+  <text class="t" x="1110" y="191">TULIS RESPONS AWAL</text>
+  <rect class="node" x="1010" y="227" width="200" height="52" rx="8"/>
+  <text class="t" x="1110" y="249">BANTUAN AI: TERIMA /</text>
+  <text class="t" x="1110" y="263">ABAIKAN / LAPORKAN</text>
+  <rect class="node" x="1010" y="299" width="200" height="52" rx="8"/>
+  <text class="t" x="1110" y="321">VERIFIKASI SUMBER ·</text>
+  <text class="t" x="1110" y="335">TAUTKAN KLAIM–BUKTI</text>
+  <rect class="node" x="1010" y="371" width="200" height="52" rx="8"/>
+  <text class="t" x="1110" y="393">REVISI BERALASAN ·</text>
+  <text class="t" x="1110" y="407">REFLEKSI</text>
+
+  <text class="sub" x="1110" y="612">TUGAS &amp; UJIAN</text>
+  <rect class="node" x="1010" y="625" width="200" height="52" rx="8"/>
+  <text class="t" x="1110" y="647">BUKA TUGAS /</text>
+  <text class="t" x="1110" y="661">UJIAN TERBIT</text>
+  <rect class="node" x="1010" y="697" width="200" height="52" rx="8"/>
+  <text class="t" x="1110" y="719">KERJAKAN &amp; KUMPULKAN</text>
+  <text class="t" x="1110" y="733">(JAWABAN TERKUNCI)</text>
+  <rect class="node" x="1010" y="769" width="200" height="52" rx="8"/>
+  <text class="t" x="1110" y="791">PENILAIAN OTOMATIS:</text>
+  <text class="t" x="1110" y="805">KUNCI PG · ESTIMASI ESAI</text>
+
+  <!-- Penilaian -->
+  <polygon class="dia" points="1320,464 1372,510 1320,556 1268,510"/>
+  <text class="td" x="1320" y="497" style="font-size:10.5px">DOSEN</text>
+  <text class="td" x="1320" y="511" style="font-size:10.5px">MENILAI:</text>
+  <text class="td" x="1320" y="525" style="font-size:10.5px">TUNTAS?</text>
+  <rect class="yes" x="1292" y="387" width="56" height="26" rx="13"/>
+  <text class="py" x="1320" y="404">YA</text>
+  <rect class="no" x="1292" y="607" width="56" height="26" rx="13"/>
+  <text class="pn" x="1320" y="624">TIDAK</text>
+
+  <polygon class="dia" points="1415,256 1469,300 1415,344 1361,300"/>
+  <circle cx="1415" cy="287" r="7" fill="#80d9a8"/>
+  <path d="M1411.5 287.2 l2.4 2.4 4.4-4.8" fill="none" stroke="#16452f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="td" x="1415" y="312" style="font-size:10.5px">TUNTAS</text>
+  <text class="cap" x="1415" y="364">Ketuntasan</text>
+  <text class="cap" x="1415" y="379">dicatat dosen</text>
+
+  <polygon class="dia" points="1415,656 1469,700 1415,744 1361,700"/>
+  <circle cx="1415" cy="684" r="7" fill="#f26b5b"/>
+  <path d="M1415 680 v4.5 M1415 687.6 v.4" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>
+  <text class="td" x="1415" y="707" style="font-size:10.5px">BELUM</text>
+  <text class="td" x="1415" y="719" style="font-size:10.5px">TUNTAS</text>
+  <text class="cap" x="1415" y="764">Jalur adaptif</text>
+  <text class="cap" x="1415" y="779">wajib beralasan</text>
+
+  <!-- Tindakan -->
+  <rect class="node" x="1515" y="196" width="160" height="64" rx="8"/>
+  <use href="#i-unlock" x="1586" y="205" width="18" height="18"/>
+  <text class="t" x="1595" y="237">BUKA TAHAP</text>
+  <text class="t" x="1595" y="251">BERIKUTNYA</text>
+
+  <rect class="node" x="1515" y="316" width="160" height="64" rx="8"/>
+  <use href="#i-db" x="1586" y="325" width="18" height="18"/>
+  <text class="t" x="1595" y="357">SIMPAN NILAI &amp;</text>
+  <text class="t" x="1595" y="371">PORTOFOLIO</text>
+
+  <rect class="node" x="1515" y="616" width="160" height="64" rx="8"/>
+  <use href="#i-route" x="1586" y="625" width="18" height="18"/>
+  <text class="t" x="1595" y="657">JALUR REMEDIAL /</text>
+  <text class="t" x="1595" y="671">PENGAYAAN</text>
+
+  <rect class="node" x="1515" y="736" width="160" height="64" rx="8"/>
+  <use href="#i-repeat" x="1586" y="745" width="18" height="18"/>
+  <text class="t" x="1595" y="777">ULANGI TAHAP</text>
+  <text class="t" x="1595" y="791">&amp; REVISI</text>
+
+  <!-- Hasil -->
+  <g aria-hidden="true">
+    <rect x="1742" y="222" width="6" height="3" rx="1" fill="#f26b5b" transform="rotate(-30 1745 223)"/>
+    <rect x="1762" y="212" width="6" height="3" rx="1" fill="#4a6595" transform="rotate(20 1765 213)"/>
+    <rect x="1786" y="220" width="6" height="3" rx="1" fill="#80d9a8" transform="rotate(-50 1789 221)"/>
+    <circle cx="1754" cy="238" r="2" fill="#80d9a8"/>
+    <circle cx="1800" cy="236" r="2" fill="#f26b5b"/>
+    <circle cx="1776" cy="230" r="2" fill="#2f4058"/>
+  </g>
+  <rect class="yes" x="1712" y="256" width="126" height="64" rx="10"/>
+  <circle cx="1775" cy="274" r="9" fill="#16452f"/>
+  <path d="M1770.5 274.2 l3 3 5.5-6" fill="none" stroke="#80d9a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="tg" x="1775" y="297">UNIT TUNTAS</text>
+  <text class="tg" x="1775" y="311">NILAI TERBIT</text>
+
+  <rect class="no" x="1712" y="676" width="126" height="64" rx="10"/>
+  <circle cx="1775" cy="694" r="9" fill="#fff"/>
+  <path d="M1771.5 690.5 l7 7 M1778.5 690.5 l-7 7" fill="none" stroke="#f26b5b" stroke-width="2" stroke-linecap="round"/>
+  <text class="pn" x="1775" y="717" style="font-size:11.5px">KEMBALI KE</text>
+  <text class="pn" x="1775" y="731" style="font-size:11.5px">TAHAP</text>
+
+  <text class="note" x="40" y="962">Enam tahap berurutan: Interpretasi → Analisis → Evaluasi → Inferensi → Eksplanasi → Refleksi. Bantuan AI terbuka setelah respons awal terkirim dan hanya bila dosen mengizinkan. Respons awal, revisi, dan refleksi bersifat permanen.</text>
+</svg>
